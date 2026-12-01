@@ -1,4 +1,4 @@
-# PICO GSPLAT
+# VRGSPLATT
 
 Capture rooms with a **PICO** or **Meta Quest 3** headset and turn them into **Gaussian splats** with
 [Brush](https://github.com/ArthurBrussee/brush).
