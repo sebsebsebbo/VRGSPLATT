@@ -1,7 +1,7 @@
-# VRGSPLATT macOS — porting handoff
+# VRGSplatt macOS — porting handoff
 
-Goal: build **"VRGSPLATT macOS"**, a native `.app` that does what the Windows viewer
-("VRGSPLATT") does, from the source in this folder. Written 2026-11-28 on the
+Goal: build **`VRGSplatt macOS.app`**, a native app that does what the Windows viewer
+(`VRGSplatt Windows.exe`) does, from the source in this folder. Written 2026-11-28 on the
 Windows PC. Do the port in a **new project folder** (e.g. `VRGSplattMac/`) next to
 `VRGSplattWindows/`; keep `VRGSplattWindows/` as the untouched reference.
 
@@ -70,12 +70,12 @@ forMacOS/
    | `explorer.exe /select,"x"` (reveal, and after video export) | `open -R "x"` (folder: `open "x"`) |
    | `ffmpeg.exe` on PATH / `C:\ffmpeg\bin` / venv | `ffmpeg` on PATH, `/opt/homebrew/bin/ffmpeg`, `/usr/local/bin/ffmpeg` (PATH separator is `:` — a GUI app does not inherit the shell PATH, so check the Homebrew paths explicitly) |
    | `MyVideos` default output | `~/Movies` |
-   | LocalAppData\VRGSplattWindows | `~/Library/Application Support/VRGSPLATT macOS` |
+   | LocalAppData\VRGSplattWindows | `~/Library/Application Support/VRGSplatt macOS` |
    | WinForms fullscreen (borderless + maximise) | native macOS fullscreen (Photino `SetFullScreen` / `toggleFullScreen`) |
    | `BeginInvoke` (UI thread) | Photino `Invoke` / `DispatchQueue.main` |
    | Path comparisons `OrdinalIgnoreCase` | fine to keep; APFS is case-insensitive by default |
    | `TrimEnd('\\')` in `Roots()` | use `Path.TrimEndingDirectorySeparator` |
-   | Window title "VRGSPLATT — x" | "VRGSPLATT macOS — x" |
+   | Window title "VRGSPLATT — x" | "VRGSPLATT — x" (same as Windows) |
 5. **Drag-drop:** WKWebView gives no file paths. Either handle the drop natively
    (Swift `NSView` drag destination / Photino does not expose this → may need the
    localhost server + an `<input type=file>`-style upload: POST the dropped `.ply` bytes
@@ -85,13 +85,14 @@ forMacOS/
    4DGaussians venv (PyTorch + CUDA rasteriser); there is no CUDA on a Mac. Show the
    button disabled with "Export frames on the Windows PC". Viewing already-exported
    frames works fine. Keep the script embedded only if the Linux build will want it.
+   File names per platform: `VRGSplatt Windows.exe`, `VRGSplatt macOS.app`, `VRGSplatt Linux`.
 7. **Library detection on the Mac — important:** `FindModel`/`Scan` require
    `model/cfg_args` **and** `model/point_cloud/`. Usually only `model/viewer/` is copied
    over (point clouds are big and useless without CUDA), so relax the check to accept a
    folder that has `model/viewer/meta.json` (and optionally `model/cfg_args`). `trained`
    date: fall back to meta.json's write time when cfg_args is missing.
 8. **App bundle:** `dotnet publish -r osx-arm64 -c Release --self-contained`, wrap in
-   `VRGSPLATT macOS.app` (Info.plist: `CFBundleName`, `CFBundleIdentifier`
+   `VRGSplatt macOS.app` (Info.plist: `CFBundleName`, `CFBundleIdentifier`
    e.g. `com.vrgsplatt.macos`, `CFBundleIconFile`; make an `.icns` from
    `web/img/icon.png` with `iconutil`), then `codesign --deep --force -s -` (ad-hoc) or
    with the user's Developer ID; `xattr -cr` if Gatekeeper complains. Optionally a

@@ -6,7 +6,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>VRGSPLATT</AssemblyName>
+    <AssemblyName>VRGSplatt Windows</AssemblyName>
     <RootNamespace>VRGSplattWindows</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <Product>VRGSPLATT</Product>
