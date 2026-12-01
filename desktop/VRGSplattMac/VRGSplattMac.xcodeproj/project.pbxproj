@@ -1,0 +1,391 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		07C1F70F446FB5966971949B /* DebugHooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F57F1DA400C0AB45B9B66A39 /* DebugHooks.swift */; };
+		0F7BBAF21EDEF589F524E298 /* web in Resources */ = {isa = PBXBuildFile; fileRef = D4B35651ED566D5263F36C4E /* web */; };
+		189D8E94C7F59A317A32BFF7 /* bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = 26E920BFC034ACCACA5745EA /* bridge.js */; };
+		2163551A62EF8093A3EEA436 /* Training.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64F8BD18F457451AB534DE7E /* Training.swift */; };
+		2839C17E54F2AD3CBB4035E0 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81918F308F574AECF1EF051 /* AppDelegate.swift */; };
+		40FA1CAF38BE2E2595AD067A /* HTTPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E256FC77BC37FA72B555B14D /* HTTPServer.swift */; };
+		4959D7938CEC609B6C3AFF64 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2729BA9A69B79ABA644EA232 /* main.swift */; };
+		A9D2F661F0AB88C9FAA7A33D /* macos.js in Resources */ = {isa = PBXBuildFile; fileRef = BAC516875AE25989C24B5953 /* macos.js */; };
+		AF154C54690C4DA183A0C013 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19739676337194D646B3CEF7 /* Library.swift */; };
+		B2C8D6FB92FCC546960F437F /* SplatLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848AFCBFE8252EC28C2BEDBB /* SplatLoader.swift */; };
+		BC2E0C14956B0661B0854241 /* Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA9D6F98C590C9DB1E35311C /* Tools.swift */; };
+		D85272535C00EE846B04CE70 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DF07A1F699EA4485761ABBCE /* Assets.xcassets */; };
+		DA89C678ED0F4FCA25B1D5CA /* MainController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5226D1B5912B83FA05B14EEA /* MainController.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		19739676337194D646B3CEF7 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		26E920BFC034ACCACA5745EA /* bridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = bridge.js; sourceTree = "<group>"; };
+		2729BA9A69B79ABA644EA232 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		5226D1B5912B83FA05B14EEA /* MainController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainController.swift; sourceTree = "<group>"; };
+		64F8BD18F457451AB534DE7E /* Training.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Training.swift; sourceTree = "<group>"; };
+		827CB8E3F2293735A373D873 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		848AFCBFE8252EC28C2BEDBB /* SplatLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplatLoader.swift; sourceTree = "<group>"; };
+		ACE23E4AA8B1715B00D880DE /* VRGSplattMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VRGSplattMac.entitlements; sourceTree = "<group>"; };
+		BAC516875AE25989C24B5953 /* macos.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = macos.js; sourceTree = "<group>"; };
+		C81918F308F574AECF1EF051 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		CA9D6F98C590C9DB1E35311C /* Tools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tools.swift; sourceTree = "<group>"; };
+		D4B35651ED566D5263F36C4E /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = web; path = ../VRGSplattWindows/web; sourceTree = SOURCE_ROOT; };
+		DF07A1F699EA4485761ABBCE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E256FC77BC37FA72B555B14D /* HTTPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPServer.swift; sourceTree = "<group>"; };
+		F57F1DA400C0AB45B9B66A39 /* DebugHooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugHooks.swift; sourceTree = "<group>"; };
+		FC1F46EB37E74174CD1D3513 /* VRGSplattMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VRGSplattMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1CA962123FA343177D5C7E9A = {
+			isa = PBXGroup;
+			children = (
+				6945D98917B92FC4A727CA0D /* desktop */,
+				4C03DE4BABAB7117EAF2D478 /* VRGSplattMac */,
+				495ADA1C2F4E521F255E2521 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		495ADA1C2F4E521F255E2521 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FC1F46EB37E74174CD1D3513 /* VRGSplattMac.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4C03DE4BABAB7117EAF2D478 /* VRGSplattMac */ = {
+			isa = PBXGroup;
+			children = (
+				C81918F308F574AECF1EF051 /* AppDelegate.swift */,
+				DF07A1F699EA4485761ABBCE /* Assets.xcassets */,
+				F57F1DA400C0AB45B9B66A39 /* DebugHooks.swift */,
+				E256FC77BC37FA72B555B14D /* HTTPServer.swift */,
+				827CB8E3F2293735A373D873 /* Info.plist */,
+				19739676337194D646B3CEF7 /* Library.swift */,
+				2729BA9A69B79ABA644EA232 /* main.swift */,
+				5226D1B5912B83FA05B14EEA /* MainController.swift */,
+				848AFCBFE8252EC28C2BEDBB /* SplatLoader.swift */,
+				CA9D6F98C590C9DB1E35311C /* Tools.swift */,
+				64F8BD18F457451AB534DE7E /* Training.swift */,
+				ACE23E4AA8B1715B00D880DE /* VRGSplattMac.entitlements */,
+				7D121029EBD2201E20504C1A /* Scripts */,
+			);
+			path = VRGSplattMac;
+			sourceTree = "<group>";
+		};
+		5C3E366E2AA1EE0AFBE89F57 /* VRGSplattWindows */ = {
+			isa = PBXGroup;
+			children = (
+				D4B35651ED566D5263F36C4E /* web */,
+			);
+			path = VRGSplattWindows;
+			sourceTree = "<group>";
+		};
+		6945D98917B92FC4A727CA0D /* desktop */ = {
+			isa = PBXGroup;
+			children = (
+				5C3E366E2AA1EE0AFBE89F57 /* VRGSplattWindows */,
+			);
+			name = desktop;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		7D121029EBD2201E20504C1A /* Scripts */ = {
+			isa = PBXGroup;
+			children = (
+				26E920BFC034ACCACA5745EA /* bridge.js */,
+				BAC516875AE25989C24B5953 /* macos.js */,
+			);
+			path = Scripts;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0D1C41B4AD0D9DA941AB2DA5 /* VRGSplattMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 146E508C4E5D6EBFA0C694E1 /* Build configuration list for PBXNativeTarget "VRGSplattMac" */;
+			buildPhases = (
+				191EF64DDE2FEE8F5C7FB3C4 /* Sources */,
+				A925C46357591E8D18006D8B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VRGSplattMac;
+			packageProductDependencies = (
+			);
+			productName = VRGSplattMac;
+			productReference = FC1F46EB37E74174CD1D3513 /* VRGSplattMac.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4F411ABED3824C9C76726636 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					0D1C41B4AD0D9DA941AB2DA5 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 5A144539EE8BC2EA91B84821 /* Build configuration list for PBXProject "VRGSplattMac" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 1CA962123FA343177D5C7E9A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 495ADA1C2F4E521F255E2521 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0D1C41B4AD0D9DA941AB2DA5 /* VRGSplattMac */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A925C46357591E8D18006D8B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D85272535C00EE846B04CE70 /* Assets.xcassets in Resources */,
+				189D8E94C7F59A317A32BFF7 /* bridge.js in Resources */,
+				A9D2F661F0AB88C9FAA7A33D /* macos.js in Resources */,
+				0F7BBAF21EDEF589F524E298 /* web in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		191EF64DDE2FEE8F5C7FB3C4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2839C17E54F2AD3CBB4035E0 /* AppDelegate.swift in Sources */,
+				07C1F70F446FB5966971949B /* DebugHooks.swift in Sources */,
+				40FA1CAF38BE2E2595AD067A /* HTTPServer.swift in Sources */,
+				AF154C54690C4DA183A0C013 /* Library.swift in Sources */,
+				DA89C678ED0F4FCA25B1D5CA /* MainController.swift in Sources */,
+				B2C8D6FB92FCC546960F437F /* SplatLoader.swift in Sources */,
+				BC2E0C14956B0661B0854241 /* Tools.swift in Sources */,
+				2163551A62EF8093A3EEA436 /* Training.swift in Sources */,
+				4959D7938CEC609B6C3AFF64 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		2CDB1D818919AC70B94A4D83 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		3632E6DF90D6BFDE182D6187 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = VRGSplattMac/VRGSplattMac.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = VRGSplattMac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vrgsplatt.macos;
+				PRODUCT_NAME = "VRGSplatt macOS";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		AA470437974DEBD97528ECCE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = VRGSplattMac/VRGSplattMac.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = VRGSplattMac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vrgsplatt.macos;
+				PRODUCT_NAME = "VRGSplatt macOS";
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		FB1AAB2AD22D52F7CD5C23E0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		146E508C4E5D6EBFA0C694E1 /* Build configuration list for PBXNativeTarget "VRGSplattMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3632E6DF90D6BFDE182D6187 /* Debug */,
+				AA470437974DEBD97528ECCE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5A144539EE8BC2EA91B84821 /* Build configuration list for PBXProject "VRGSplattMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB1AAB2AD22D52F7CD5C23E0 /* Debug */,
+				2CDB1D818919AC70B94A4D83 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 4F411ABED3824C9C76726636 /* Project object */;
+}

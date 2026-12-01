@@ -66,3 +66,9 @@ xcuserdata/
 *.xcuserstate
 .DS_Store
 desktop/VRGSplattMac/build/
+
+# Xcode (desktop/VRGSplattMac)
+DerivedData/
+xcuserdata/
+*.xcuserstate
+build/
