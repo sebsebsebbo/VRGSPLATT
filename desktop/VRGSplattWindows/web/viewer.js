@@ -230,6 +230,7 @@ async function openModel(name, nonce, path, headset) {
   sortIdx = new Uint32Array(m.count); sizeList = new Int32Array(m.count);
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32UI, m.texWidth, m.texHeight, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, null);
+  migrateSaved(modelPath);
   try { upOverride = JSON.parse(localStorage.getItem('vrg.up:' + modelPath) || 'null'); } catch { upOverride = null; }
   camFromMeta(m);
   showUp();
@@ -346,6 +347,17 @@ function updateTimeline() {
 // ------------------------------------------------------------------ camera path: keyframes on the timeline, Catmull-Rom between them
 let pathKeys = [], pathOn = true, lastPathT = NaN;
 const pathStore = () => 'vrg.path:' + modelPath;
+
+// One-time migration for the desktop tool folder rename (desktop\PicoSplat -> desktop\VRGSplatt, 2026-12): what was
+// saved under a model's old path (keyframe camera path, up axis, path shown) is copied to its new path, once.
+function migrateSaved(p) {
+  const old = p.replace(/([\\/])VRGSplatt([\\/]datasets[\\/])/, '$1PicoSplat$2');
+  if (old === p) return;
+  for (const k of ['vrg.path:', 'vrg.up:', 'vrg.pathOn:']) {
+    const v = localStorage.getItem(k + old);
+    if (v !== null && localStorage.getItem(k + p) === null) localStorage.setItem(k + p, v);
+  }
+}
 
 function loadKeys() {
   try { pathKeys = JSON.parse(localStorage.getItem(pathStore()) || '[]'); } catch { pathKeys = []; }
