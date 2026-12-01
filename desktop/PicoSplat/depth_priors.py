@@ -1,4 +1,4 @@
-# Per-image depth priors for a VRGSplatt 4D dataset (transforms_train/test.json + fused.ply).
+# Per-image depth priors for a VRGSPLATT 4D dataset (transforms_train/test.json + fused.ply).
 #
 #   venv\Scripts\python.exe depth_priors.py <dataset_dir> [--size 400] [--init]
 #

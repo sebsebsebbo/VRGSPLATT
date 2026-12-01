@@ -1,5 +1,5 @@
 """
-Neon UI art for the VRGSplatt capture apps (PICO + Quest), in the style of the VRGSPLATT logo:
+Neon UI art for the VRGSPLATT capture apps (PICO + Quest), in the style of the VRGSPLATT logo:
 dark navy glass panels, cyan -> purple neon frames with notched corners, magenta/orange accents,
 Montserrat ExtraBold lettering.
 

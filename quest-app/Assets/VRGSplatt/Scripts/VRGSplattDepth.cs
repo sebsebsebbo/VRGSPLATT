@@ -1,4 +1,4 @@
-// VRGSplatt depth recorder (shared: capture-app = PICO, quest-app = Meta Quest; keep the copies identical).
+// VRGSPLATT depth recorder (shared: capture-app = PICO, quest-app = Meta Quest; keep the copies identical).
 //
 // Saves the headset's environment depth (PICO: PXR_EnvironmentDepthManager, iToF depth sensor;
 // Quest: Meta Depth API / EnvironmentDepthManager) next to the RGB frames of a capture session, so the

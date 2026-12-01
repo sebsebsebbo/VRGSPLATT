@@ -30,7 +30,7 @@ foreach ($d in Get-ChildItem $ds -Directory -ErrorAction SilentlyContinue) {
     Copy-Tree (Join-Path $d.FullName 'model') (Join-Path $to 'model')
 }
 
-# 3. 4DGaussians with the local VRGSplatt patches (loader fixes, render_vrgsplatt.py, configs)
+# 3. 4DGaussians with the local VRGSPLATT patches (loader fixes, render_vrgsplatt.py, configs)
 Copy-Tree (Join-Path $HOME 'tools\4dgs\4DGaussians') (Join-Path $dest 'tools\4dgs\4DGaussians') @('/XD', 'output', 'build', '__pycache__')
 
 $size = (Get-ChildItem $dest -Recurse -File | Measure-Object Length -Sum).Sum / 1GB

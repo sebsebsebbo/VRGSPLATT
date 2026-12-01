@@ -1,4 +1,4 @@
-// VRGSplatt for Meta Quest 3 / 3S: passthrough-camera frames + camera poses for Gaussian Splatting.
+// VRGSPLATT for Meta Quest 3 / 3S: passthrough-camera frames + camera poses for Gaussian Splatting.
 //
 // Port of the PICO app (capture-app/Assets/PicoCapture/Scripts/PicoFrameCapture.cs). Same session
 // layout, so the desktop pipeline (picosplat prepare / colmap / Brush) works unchanged:
@@ -196,7 +196,7 @@ public class QuestFrameCapture : MonoBehaviour
             {
                 permissionRequested = true;
                 var cb = new PermissionCallbacks();
-                cb.PermissionDenied += _ => status = "Camera permission denied. Allow it in Settings > Apps > VRGSplatt.";
+                cb.PermissionDenied += _ => status = "Camera permission denied. Allow it in Settings > Apps > VRGSPLATT.";
                 Permission.RequestUserPermission(CameraPermission, cb);
             }
             return;
@@ -818,7 +818,7 @@ public class QuestFrameCapture : MonoBehaviour
     {
         var stamp = Resources.Load<TextAsset>("vrgsplatt_build");
         string built = stamp != null ? stamp.text.Trim() : "unknown";
-        return "<b><color=#ff3cdc>VRGSplatt by Sebastian Gonzalez Agero</color></b>\n" +
+        return "<b><color=#ff3cdc>VRGSPLATT by Sebastian Gonzalez Agero</color></b>\n" +
                "Made with Unity 6 and the Meta XR SDK (Passthrough Camera API + Depth API); splats trained on the PC with COLMAP, " +
                "4D Gaussian Splatting and Brush; developed with Claude Code (Anthropic).\n" +
                $"Version {Application.version}  ·  built {built}  ·  © 2026 Sebastian Gonzalez Agero. All rights reserved.";

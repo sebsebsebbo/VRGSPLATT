@@ -1,4 +1,4 @@
-// VRGSplatt clap start (shared, identical in capture-app = PICO and quest-app = Quest).
+// VRGSPLATT clap start (shared, identical in capture-app = PICO and quest-app = Quest).
 //
 // 4D option "Start after a loud CLAP": the headset microphone listens, and a short loud peak well above the
 // room's background level counts as the clap. Its time is estimated to the audio sample (how far the peak
@@ -53,7 +53,7 @@ public class VRGSplattClap : MonoBehaviour
         if (HasPermission() || permissionAsked) return;
         permissionAsked = true;
         var cb = new PermissionCallbacks();
-        cb.PermissionDenied += _ => Status = "Microphone permission denied (Settings > Apps > VRGSplatt)";
+        cb.PermissionDenied += _ => Status = "Microphone permission denied (Settings > Apps > VRGSPLATT)";
         Permission.RequestUserPermission(Permission.Microphone, cb);
 #endif
     }

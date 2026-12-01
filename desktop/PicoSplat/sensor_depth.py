@@ -1,4 +1,4 @@
-# Headset depth-sensor frames -> depth priors + start points for a VRGSplatt 4D dataset.
+# Headset depth-sensor frames -> depth priors + start points for a VRGSPLATT 4D dataset.
 #
 #   venv\Scripts\python.exe -I sensor_depth.py <dataset_dir> <session_dir> [<session_dir> ...] [--size 400]
 #   rig datasets: prefix each session with the image-folder prefix, e.g. quest=<dir> pico=<dir>

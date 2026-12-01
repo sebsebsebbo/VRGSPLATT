@@ -1,4 +1,4 @@
-# VRGSplatt headset 4D clips (stereo, ~12-15 fps, near-static camera, real room).
+# VRGSPLATT headset 4D clips (stereo, ~12-15 fps, near-static camera, real room).
 # Based on arguments/hypernerf/default.py (real monocular scenes).
 ModelHiddenParams = dict(
     kplanes_config = {

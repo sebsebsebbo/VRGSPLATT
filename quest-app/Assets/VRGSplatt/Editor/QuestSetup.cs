@@ -1,4 +1,4 @@
-// One-shot project configuration for VRGSplatt on Meta Quest (safe to re-run).
+// One-shot project configuration for VRGSPLATT on Meta Quest (safe to re-run).
 // Batchmode: Unity -batchmode -quit -projectPath quest-app -executeMethod QuestSetup.Run
 using System.IO;
 using UnityEditor;
@@ -32,7 +32,7 @@ public static class QuestSetup
     {
         var android = NamedBuildTarget.Android;
         PlayerSettings.companyName = "Sebastian Gonzalez Agero";
-        PlayerSettings.productName = "VRGSplatt";
+        PlayerSettings.productName = "VRGSPLATT";
         PlayerSettings.bundleVersion = "0.1.0";
         PlayerSettings.SetApplicationIdentifier(android, "com.vrgsplatt.quest");
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel32;

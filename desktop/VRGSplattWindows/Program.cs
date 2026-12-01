@@ -19,7 +19,7 @@ static class Program
 }
 
 /// <summary>
-/// VRGSPLATT Windows: a WebView2 window hosting the embedded WebGL 4D splat viewer (web/*).
+/// VRGSPLATT: a WebView2 window hosting the embedded WebGL 4D splat viewer (web/*).
 /// The page is served from https://app.vrgsplatt/, and the open model's exported frames from /data/.
 /// </summary>
 sealed partial class MainForm : Form
@@ -45,7 +45,7 @@ sealed partial class MainForm : Form
     public MainForm(string? startPath)
     {
         this.startPath = startPath;
-        Text = "VRGSPLATT Windows";
+        Text = "VRGSPLATT";
         BackColor = Color.FromArgb(7, 11, 30);
         ClientSize = new Size(1500, 900);
         MinimumSize = new Size(900, 560);
@@ -334,7 +334,7 @@ sealed partial class MainForm : Form
             settings.Recent.Insert(0, new RecentSplat { Path = file, Count = s.Count, Format = s.Format, Opened = DateTime.Now });
             if (settings.Recent.Count > 12) settings.Recent.RemoveRange(12, settings.Recent.Count - 12);
             settings.Save(SettingsPath);
-            Text = $"VRGSPLATT Windows  —  {name}";
+            Text = $"VRGSPLATT  —  {name}";
             Post(new { type = "opened", path = file, name, nonce = DateTime.Now.Ticks });
         }));
         return true;
@@ -543,7 +543,7 @@ sealed partial class MainForm : Form
         openPath = ds;
         settings.LastOpened = ds;
         settings.Save(SettingsPath);
-        Text = $"VRGSPLATT Windows  —  {Path.GetFileName(ds)}";
+        Text = $"VRGSPLATT  —  {Path.GetFileName(ds)}";
         Post(new { type = "opened", path = ds, name = Path.GetFileName(ds), nonce = DateTime.Now.Ticks });
         return true;
     }

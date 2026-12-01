@@ -1,5 +1,5 @@
 """
-Export a trained 4DGaussians model as per-frame GPU-ready splat textures for the VRGSplatt 4D Viewer.
+Export a trained 4DGaussians model as per-frame GPU-ready splat textures for the VRGSPLATT 4D Viewer.
 
     python export-4d-frames.py <dataset_4d dir> [--frames N] [--iteration I] [--repo <4DGaussians dir>]
 

@@ -1,6 +1,6 @@
 <#
   Makes the depth-trained model (model_depth_init, from depth-experiment.ps1) the dataset's main model so
-  VRGSPLATT Windows / VR show it, and exports its viewer frames. The previous model is kept as model_nodepth.
+  VRGSPLATT / VR show it, and exports its viewer frames. The previous model is kept as model_nodepth.
     .\promote-depth.ps1 20261126_205301 20261125_200819 rig_20261126_224554_quest
   Undo for one dataset: rename model -> model_depth_init and model_nodepth -> model, then EXPORT in the viewer.
 #>

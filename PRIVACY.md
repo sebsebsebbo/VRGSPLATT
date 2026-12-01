@@ -1,8 +1,8 @@
-# VRGSplatt Privacy Policy
+# VRGSPLATT Privacy Policy
 
 *Last updated: 25 November 2026*
 
-VRGSplatt ("the app") is a capture tool for PICO and Meta Quest headsets made by Sebastian Gonzalez Agero.
+VRGSPLATT ("the app") is a capture tool for PICO and Meta Quest headsets made by Sebastian Gonzalez Agero.
 It records images from the headset's passthrough cameras so you can turn a room or a moving scene
 into a 3D (Gaussian splat) model on your own computer. This policy explains what the app does with data.
 
@@ -25,12 +25,12 @@ for example by connecting the headset to your computer with a USB cable.
 
 ## What the app does NOT do
 
-- VRGSplatt does **not** upload, send or share your images, positions or any other capture data.
+- VRGSPLATT does **not** upload, send or share your images, positions or any other capture data.
 - It has **no accounts, no advertising and no analytics or tracking** of its own.
 - It does not access your microphone, contacts, location, or any files outside its own folder.
 
 The app's install package includes the standard internet permission, which is added by the Unity
-engine and the headset platform's software kits; VRGSplatt's capture features do not use it.
+engine and the headset platform's software kits; VRGSPLATT's capture features do not use it.
 Your headset's operating system and store (Meta or PICO) may collect data under their own privacy
 policies, which this policy does not cover.
 

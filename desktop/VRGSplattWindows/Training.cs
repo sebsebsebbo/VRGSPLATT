@@ -1,4 +1,4 @@
-// VRGSPLATT Windows: TRAINING tab. Pulls captures from the headsets (picosplat pull) and runs the PicoSplat
+// VRGSPLATT: TRAINING tab. Pulls captures from the headsets (picosplat pull) and runs the PicoSplat
 // scripts on them: run-4d.ps1 for 4D clips (one headset, or two as a rig, with -Depth), run-pipeline.ps1
 // -Train for SCANs (Brush). One job at a time; output goes to the page, progress from the training log.
 using System.Diagnostics;

@@ -6,10 +6,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>VRGSPLATT Windows</AssemblyName>
+    <AssemblyName>VRGSPLATT</AssemblyName>
     <RootNamespace>VRGSplattWindows</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Product>VRGSPLATT Windows</Product>
+    <Product>VRGSPLATT</Product>
     <Version>1.0.0</Version>
     <Copyright>© 2026 Sebastian Gonzalez Agero. All rights reserved.</Copyright>
     <Company>Sebastian Gonzalez Agero</Company>

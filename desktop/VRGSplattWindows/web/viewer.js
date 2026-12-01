@@ -1,4 +1,4 @@
-// VRGSPLATT Windows: WebGL2 4D Gaussian splat player.
+// VRGSPLATT: WebGL2 4D Gaussian splat player.
 // Each frame file is a ready RGBA32UI texture (8 uint32 per splat: xyz, 3 half2 covariance, rgba8) written by
 // export-4d-frames.py. Per frame we upload the texture and depth-sort; splats blend front-to-back.
 'use strict';

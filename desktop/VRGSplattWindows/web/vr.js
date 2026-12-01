@@ -1,4 +1,4 @@
-// VRGSPLATT SteamVR: the VRGSPLATT Windows splat player in a PC VR headset through WebXR.
+// VRGSPLATT SteamVR: the VRGSPLATT splat player in a PC VR headset through WebXR.
 // The Windows app serves this page on http://localhost (a secure context, so WebXR works) and opens it in
 // Edge or Chrome, which render through the active OpenXR runtime (SteamVR, Oculus/Meta Link, WMR...).
 // Same frame format and shaders as viewer.js; per eye the WebXR projection/view are converted to the
@@ -174,7 +174,7 @@ function uploadFrame(d) {
 async function loadModel() {
   const nonce = Date.now();
   try { meta = await (await fetch(`data/meta.json?v=${nonce}`)).json(); }
-  catch { setStatus('NO MODEL OPEN', 'Open a model in VRGSPLATT Windows first, then press VR there again.'); return; }
+  catch { setStatus('NO MODEL OPEN', 'Open a model in VRGSPLATT first, then press VR there again.'); return; }
   $('#name').textContent = (meta.name || '').toUpperCase();
   $('#count').textContent = meta.count.toLocaleString() + ' SPLATS' + (meta.static ? ' · 3D' : ` · ${meta.frames} FRAMES`);
   frames = new Array(meta.frames);

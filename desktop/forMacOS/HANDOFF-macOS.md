@@ -1,7 +1,7 @@
 # VRGSPLATT macOS — porting handoff
 
 Goal: build **"VRGSPLATT macOS"**, a native `.app` that does what the Windows viewer
-("VRGSPLATT Windows") does, from the source in this folder. Written 2026-11-28 on the
+("VRGSPLATT") does, from the source in this folder. Written 2026-11-28 on the
 Windows PC. Do the port in a **new project folder** (e.g. `VRGSplattMac/`) next to
 `VRGSplattWindows/`; keep `VRGSplattWindows/` as the untouched reference.
 
@@ -75,7 +75,7 @@ forMacOS/
    | `BeginInvoke` (UI thread) | Photino `Invoke` / `DispatchQueue.main` |
    | Path comparisons `OrdinalIgnoreCase` | fine to keep; APFS is case-insensitive by default |
    | `TrimEnd('\\')` in `Roots()` | use `Path.TrimEndingDirectorySeparator` |
-   | Window title "VRGSPLATT Windows — x" | "VRGSPLATT macOS — x" |
+   | Window title "VRGSPLATT — x" | "VRGSPLATT macOS — x" |
 5. **Drag-drop:** WKWebView gives no file paths. Either handle the drop natively
    (Swift `NSView` drag destination / Photino does not expose this → may need the
    localhost server + an `<input type=file>`-style upload: POST the dropped `.ply` bytes

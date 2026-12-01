@@ -814,7 +814,7 @@ public class PicoFrameCapture : MonoBehaviour
     {
         var stamp = Resources.Load<TextAsset>("vrgsplatt_build");
         string built = stamp != null ? stamp.text.Trim() : "unknown";
-        return "<b><color=#ff3cdc>VRGSplatt by Sebastian Gonzalez Agero</color></b>\n" +
+        return "<b><color=#ff3cdc>VRGSPLATT by Sebastian Gonzalez Agero</color></b>\n" +
                "Made with Unity 6 and the PICO XR SDK (Camera Pack passthrough cameras + environment depth); splats trained on the PC with COLMAP, " +
                "4D Gaussian Splatting and Brush; developed with Claude Code (Anthropic).\n" +
                $"Version {Application.version}  ·  built {built}  ·  © 2026 Sebastian Gonzalez Agero. All rights reserved.";

@@ -35,7 +35,7 @@ That added PICO's agent skills and guidance (`capture-app/.claude/skills`, `capt
 |---|---|
 | Unity | **6000.3.25f1** + Android Build Support (installed with `unity install 6000.3.25f1 -m android`) |
 | PICO SDK | unified **PICO Unity SDK** `com.bytedance.pico.xr` (`ENABLE_PICO_XR_SDK`), plus MCP Extensions + AI Assistant for the Unity MCP bridge |
-| Package | `com.vrgsplatt.app` (product name "VRGSplatt") |
+| Package | `com.vrgsplatt.app` (product name "VRGSPLATT") |
 | Permission | `Assets/Plugins/Android/AndroidManifest.xml` declares `CAMERA` (Custom Main Manifest on) |
 | Capture code | `Assets/PicoCapture/Scripts/PicoFrameCapture.cs`, which adds itself to the scene at startup |
 

@@ -1,4 +1,4 @@
-// VRGSplatt "Remove old captures" browser. Shared, identical file in both apps (PICO: capture-app,
+// VRGSPLATT "Remove old captures" browser. Shared, identical file in both apps (PICO: capture-app,
 // Quest: quest-app). Lists <persistentDataPath>/captures/<yyyyMMdd_HHmmss> folders newest first with
 // date, SCAN/4D, image count, size and a thumbnail (the middle cam1 image of the capture); the user
 // ticks captures with A and deletes them with the trigger after a confirm step. The capture scripts
