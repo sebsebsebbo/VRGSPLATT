@@ -321,7 +321,8 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
         settings.LastOpened = ref.libraryPath
         settings.save()
         setTitle(ref.displayName)
-        post(["type": "opened", "path": ref.libraryPath, "name": ref.displayName, "nonce": Self.nonce()])
+        post(["type": "opened", "path": ref.libraryPath, "name": ref.displayName, "nonce": Self.nonce(),
+              "headset": Library.headset(ref.model)])
         return true
     }
 
@@ -355,7 +356,7 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
                     if self.settings.Recent.count > 12 { self.settings.Recent.removeLast(self.settings.Recent.count - 12) }
                     self.settings.save()
                     self.setTitle(name)
-                    self.post(["type": "opened", "path": file, "name": name, "nonce": Self.nonce()])
+                    self.post(["type": "opened", "path": file, "name": name, "nonce": Self.nonce(), "headset": Library.headset(file)])
                 }
             }
         }

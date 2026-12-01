@@ -217,7 +217,7 @@ function uploadFrame(d) {
   shownData = d; needSort = true;
 }
 
-async function openModel(name, nonce, path) {
+async function openModel(name, nonce, path, headset) {
   const token = ++loadToken;
   hideLibrary();
   let m;
@@ -240,6 +240,8 @@ async function openModel(name, nonce, path) {
   $('#iname').textContent = name;
   const tag = m.static ? (m.format || '3D') : name.startsWith('rig_') ? 'RIG' : '';
   $('#itag').hidden = !tag; $('#itag').textContent = tag;
+  $('#ihs').hidden = !headset; $('#ihs').textContent = headset || '';
+  $('#ihs').style.setProperty('--hc', HS_COLOR[headset] || 'var(--purple)');
   $('#icount').textContent = m.count.toLocaleString();
   $('#iframes').textContent = m.static ? 'STATIC' : m.frames;
   $('#ifps').textContent = m.static ? '—' : m.fps.toFixed(1);
@@ -747,6 +749,9 @@ $('#addfolder').onclick = () => send({ type: 'addFolder' });
 $('#openfile').onclick = () => send({ type: 'openFile' });
 $('#closelib').onclick = () => hideLibrary();
 
+// headset that captured a model (host: "QUEST", "PICO" or "")
+const HS_COLOR = { QUEST: 'var(--cyan)', PICO: 'var(--teal)' };
+const hsTag = (h) => h ? `<span class="tag" style="--c:${HS_COLOR[h] || 'var(--purple)'}" title="Captured with the ${h === 'QUEST' ? 'Meta Quest' : h} headset">${esc(h)}</span>` : '';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // "sort by": trained (newest model first) or recorded (newest capture first; from the yyyyMMdd_HHmmss in the name)
 let libSort = localStorage.getItem('vrg.libSort') || 'trained';
@@ -795,7 +800,7 @@ function renderLibrary(msg) {
          ${it.exported ? '<button class="btn magenta" data-act="open">VIEW</button>' : ''}`;
     return `<div class="item ${it.exported ? 'ready' : ''}" data-i="${i}" title="${esc(it.path)}">
       <div class="badge">${scan ? 'SCAN' : splat ? '3D' : it.rig ? 'RIG' : '4D'}</div>
-      <div class="meta"><div class="n">${esc(it.name)}</div><div class="d">${info}</div>
+      <div class="meta"><div class="n">${esc(it.name)}${hsTag(it.headset)}</div><div class="d">${info}</div>
         <div class="prog" style="display:${busy ? 'block' : 'none'}"><i></i></div><div class="log"></div></div>
       <div class="acts">
         <button class="btn icon purple" data-act="reveal" title="Show in Explorer"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg></button>
@@ -936,7 +941,7 @@ let lastRoots = [];
 function onHost(m) {
   switch (m.type) {
     case 'library': lastRoots = m.roots; renderLibrary(m); break;
-    case 'opened': openModel(m.name, m.nonce, m.path); break;
+    case 'opened': openModel(m.name, m.nonce, m.path, m.headset); break;
     case 'error': toast(m.message); break;
     case 'training': renderTraining(m); break;
     case 'jobStarted':

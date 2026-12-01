@@ -55,6 +55,7 @@ canvas.dragging { cursor: grabbing; }
 #info .row b { color: var(--ink); font-weight: 700; }
 #info .tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 8px; font-size: 9px; letter-spacing: .15em; vertical-align: 2px;
   color: #ffd2f7; border: 1.5px solid var(--magenta); box-shadow: 0 0 8px rgba(255,60,220,.5); }
+#info .tag.hs { color: var(--ink); border-color: var(--hc, var(--cyan)); box-shadow: 0 0 8px var(--hc, var(--cyan)); }
 
 /* ---------- bottom control strip */
 #strip { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(1220px, calc(100% - 40px));
@@ -197,7 +198,7 @@ body.dragover #drop { display: grid; }
 #tlist { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 8px 2px 2px; }
 #tlist::-webkit-scrollbar { width: 6px; } #tlist::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 3px; }
 #tlist .item { padding: 9px 14px; } #tlist .badge { width: 52px; height: 40px; font-size: 13px; }
-#tlist .tag { font-size: 10px; letter-spacing: .14em; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--c); color: var(--c); margin-left: 6px; }
+#list .tag, #tlist .tag { font-size: 10px; letter-spacing: .14em; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--c); color: var(--c); margin-left: 6px; }
 #tjob { flex: none; border-radius: 14px; background: rgba(7,11,30,.7); padding: 10px 14px; }
 #tjob .tjh { display: flex; gap: 12px; align-items: center; font-size: 12px; letter-spacing: .12em; }
 #tjob .tjh b { color: #fff; } #tjstat { flex: 1; color: var(--teal); }
@@ -230,7 +231,7 @@ body.dragover #drop { display: grid; }
 </div>
 
 <div id="info" class="neon">
-  <div class="name"><span id="iname">—</span><span class="tag" id="itag" hidden>RIG</span></div>
+  <div class="name"><span id="iname">—</span><span class="tag" id="itag" hidden>RIG</span><span class="tag hs" id="ihs" hidden></span></div>
   <div class="row"><span>SPLATS <b id="icount">0</b></span><span>FRAMES <b id="iframes">0</b></span><span>FPS <b id="ifps">0</b></span></div>
 </div>
 

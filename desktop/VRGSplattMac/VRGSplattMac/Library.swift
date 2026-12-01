@@ -154,6 +154,56 @@ enum Library {
         return kids.filter { !$0.hasPrefix(".") }.map { join(root, $0) }.filter { isDir($0) && scanSplat($0) != nil }
     }
 
+    // ------------------------------------------------------------------ which headset captured a dataset
+    /// "QUEST", "PICO" or "" (unknown) for a dataset folder, a model folder or a splat file inside <dataset>/export.
+    /// Reads the dataset's transforms*.json ("source.pose_frame": Unity = Quest app, Pico = PICO app), else the
+    /// capture's session.json ("device" / "pose_frame") in a captures folder next to the datasets.
+    static func headset(_ path: String) -> String {
+        var d = isDir(path) ? path : parent(path)
+        if name(d) == "export" || name(d) == "viewer" { d = parent(d) }
+        if hasViewer(d) || isTrained(d), !isDataset(d) { d = parent(d) }   // <dataset>/<model>
+        if name(d).hasPrefix("rig_") { return "" }                          // two headsets: the RIG badge says so
+        for t in ["transforms.json", "transforms_train.json"] {
+            if let h = poseFrameHeadset(headText(join(d, t))) { return h }
+        }
+        var session = name(d)
+        if session.hasSuffix("_4d") { session.removeLast(3) }
+        var a = d
+        for _ in 0..<4 {
+            a = parent(a)
+            let sj = join(a, "captures", session, "session.json")
+            if exists(sj) { return sessionHeadset(sj) }
+        }
+        let own = join(d, "session.json")
+        return exists(own) ? sessionHeadset(own) : ""
+    }
+
+    static func sessionHeadset(_ sessionJson: String) -> String {
+        let text = headText(sessionJson)
+        if let dev = firstGroup(text, "\"device\"\\s*:\\s*\"([^\"]*)\"") {
+            return dev.range(of: "Quest|Oculus|Meta", options: [.regularExpression, .caseInsensitive]) != nil ? "QUEST" : "PICO"
+        }
+        return poseFrameHeadset(text) ?? "PICO"
+    }
+
+    private static func poseFrameHeadset(_ text: String) -> String? {
+        guard let f = firstGroup(text, "\"pose_frame\"\\s*:\\s*\"([^\"]*)\"") else { return nil }
+        return f.lowercased() == "unity" ? "QUEST" : f.lowercased() == "pico" ? "PICO" : nil
+    }
+
+    /// The first 32 KB of a text file ("source" and "device" come before the long frame lists).
+    private static func headText(_ path: String) -> String {
+        guard let fh = FileHandle(forReadingAtPath: path) else { return "" }
+        defer { try? fh.close() }
+        return String(decoding: (try? fh.read(upToCount: 32 << 10)) ?? Data(), as: UTF8.self)
+    }
+
+    private static func firstGroup(_ s: String, _ pattern: String) -> String? {
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)), let r = Range(m.range(at: 1), in: s) else { return nil }
+        return String(s[r])
+    }
+
     /// Splat count and format from a .ply header (reads only the header).
     static func plyInfo(_ path: String) -> (count: Int, format: String) {
         guard let fh = FileHandle(forReadingAtPath: path) else { return (0, "PLY") }
@@ -213,7 +263,7 @@ enum Library {
                     "frames": (meta?["frames"] as? NSNumber)?.intValue ?? 0,
                     "count": (meta?["count"] as? NSNumber)?.intValue ?? 0,
                     "fps": (meta?["fps"] as? NSNumber)?.doubleValue ?? 0,
-                    "rig": name(ds).hasPrefix("rig_"), "videos": videos, "kind": "4d", "format": "",
+                    "rig": name(ds).hasPrefix("rig_"), "videos": videos, "kind": "4d", "format": "", "headset": headset(m.model),
                 ])
             }
         }
@@ -225,7 +275,7 @@ enum Library {
             items.append([
                 "path": ply, "name": name(ds), "file": name(ply), "trained": stamp.string(from: mtime(ply) ?? Date.distantPast),
                 "exported": true, "frames": 1, "count": info.count, "fps": 0, "rig": false, "videos": 0,
-                "kind": "scan", "format": info.format,
+                "kind": "scan", "format": info.format, "headset": headset(ply),
             ])
         }
         for r in settings.Recent where !listed.contains(r.Path.lowercased()) {
@@ -233,7 +283,7 @@ enum Library {
             items.append([
                 "path": r.Path, "name": name(r.Path), "trained": stamp.string(from: r.Opened), "exported": ok,
                 "frames": 1, "count": r.Count, "fps": 0, "rig": false, "videos": 0,
-                "kind": "splat", "format": ok ? r.Format : "FILE MISSING",
+                "kind": "splat", "format": ok ? r.Format : "FILE MISSING", "headset": ok ? headset(r.Path) : "",
             ])
         }
         items.sort { ($0["trained"] as! String) > ($1["trained"] as! String) }

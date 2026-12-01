@@ -336,7 +336,7 @@ sealed partial class MainForm : Form
             if (settings.Recent.Count > 12) settings.Recent.RemoveRange(12, settings.Recent.Count - 12);
             settings.Save(SettingsPath);
             Text = $"VRGSPLATT  —  {name}";
-            Post(new { type = "opened", path = file, name, nonce = DateTime.Now.Ticks });
+            Post(new { type = "opened", path = file, name, nonce = DateTime.Now.Ticks, headset = Headset(file) });
         }));
         return true;
     }
@@ -532,6 +532,65 @@ sealed partial class MainForm : Form
         return found;
     }
 
+    // ------------------------------------------------------------------ which headset captured a dataset
+    /// <summary>"QUEST", "PICO" or "" (unknown) for a dataset folder, a model folder or a splat file inside
+    /// &lt;dataset&gt;\export. Reads the dataset's transforms*.json ("source.pose_frame": Unity = Quest app,
+    /// Pico = PICO app), else the capture's session.json ("device" / "pose_frame") in a captures folder near the datasets.</summary>
+    static string Headset(string path)
+    {
+        try
+        {
+            var d = Directory.Exists(path) ? path : Path.GetDirectoryName(path) ?? path;
+            if (Path.GetFileName(d) is "export" or "viewer") d = Path.GetDirectoryName(d) ?? d;
+            if (Path.GetFileName(d).StartsWith("model", StringComparison.OrdinalIgnoreCase)) d = Path.GetDirectoryName(d) ?? d;   // <dataset>\model
+            if (Path.GetFileName(d).StartsWith("rig_")) return "";   // two headsets: the RIG badge says so
+            foreach (var t in new[] { "transforms.json", "transforms_train.json" })
+                if (PoseFrameHeadset(HeadText(Path.Combine(d, t))) is { } h) return h;
+            var session = Path.GetFileName(d);
+            if (session.EndsWith("_4d")) session = session[..^3];
+            var a = d;
+            for (int i = 0; i < 4 && Path.GetDirectoryName(a) is { } up; i++)
+            {
+                a = up;
+                var sj = Path.Combine(a, "captures", session, "session.json");
+                if (File.Exists(sj)) return SessionHeadset(sj);
+            }
+            var own = Path.Combine(d, "session.json");
+            return File.Exists(own) ? SessionHeadset(own) : "";
+        }
+        catch { return ""; }
+    }
+
+    static string SessionHeadset(string sessionJson)
+    {
+        var text = HeadText(sessionJson);
+        var m = System.Text.RegularExpressions.Regex.Match(text, "\"device\"\\s*:\\s*\"([^\"]*)\"");
+        if (m.Success)
+            return System.Text.RegularExpressions.Regex.IsMatch(m.Groups[1].Value, "Quest|Oculus|Meta", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? "QUEST" : "PICO";
+        return PoseFrameHeadset(text) ?? "PICO";
+    }
+
+    static string? PoseFrameHeadset(string text)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(text, "\"pose_frame\"\\s*:\\s*\"([^\"]*)\"");
+        if (!m.Success) return null;
+        return m.Groups[1].Value.ToLowerInvariant() switch { "unity" => "QUEST", "pico" => "PICO", _ => null };
+    }
+
+    /// <summary>The first 32 KB of a text file ("source" and "device" come before the long frame lists).</summary>
+    static string HeadText(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return "";
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var buf = new byte[32 << 10];
+            int n = fs.Read(buf, 0, buf.Length);
+            return System.Text.Encoding.UTF8.GetString(buf, 0, n);
+        }
+        catch { return ""; }
+    }
+
     /// <summary>Splat count and format from a .ply header (reads only the header).</summary>
     static (int count, string format) PlyInfo(string path)
     {
@@ -575,7 +634,8 @@ sealed partial class MainForm : Form
                 count: meta?["count"]?.GetValue<int>() ?? 0,
                 fps: meta?["fps"]?.GetValue<double>() ?? 0,
                 rig: Path.GetFileName(ds).StartsWith("rig_"),
-                videos: Directory.Exists(videos) ? Directory.GetFiles(videos, "*.mp4").Length : 0));
+                videos: Directory.Exists(videos) ? Directory.GetFiles(videos, "*.mp4").Length : 0,
+                headset: Headset(ds)));
         }
         var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var ds in roots.SelectMany(ScanDatasets).Distinct(StringComparer.OrdinalIgnoreCase))
@@ -584,11 +644,11 @@ sealed partial class MainForm : Form
             var (count, format) = PlyInfo(ply);
             listed.Add(ply);
             items.Add(new LibItem(ply, Path.GetFileName(ds), File.GetLastWriteTime(ply).ToString("yyyy-MM-dd HH:mm"), true, 1, count, 0, false, 0,
-                kind: "scan", format: format, file: Path.GetFileName(ply)));
+                kind: "scan", format: format, file: Path.GetFileName(ply), headset: Headset(ply)));
         }
         foreach (var r in settings.Recent.Where(r => !listed.Contains(r.Path)))
             items.Add(new LibItem(r.Path, Path.GetFileName(r.Path), r.Opened.ToString("yyyy-MM-dd HH:mm"), File.Exists(r.Path), 1, r.Count, 0, false, 0,
-                kind: "splat", format: File.Exists(r.Path) ? r.Format : "FILE MISSING"));
+                kind: "splat", format: File.Exists(r.Path) ? r.Format : "FILE MISSING", headset: File.Exists(r.Path) ? Headset(r.Path) : ""));
         items.Sort((a, b) => string.Compare(b.trained, a.trained, StringComparison.Ordinal));
         Post(new { type = "library", items, roots, userRoots = settings.Roots, exporting = export is { HasExited: false } });
     }
@@ -610,7 +670,7 @@ sealed partial class MainForm : Form
         settings.LastOpened = ds;
         settings.Save(SettingsPath);
         Text = $"VRGSPLATT  —  {Path.GetFileName(ds)}";
-        Post(new { type = "opened", path = ds, name = Path.GetFileName(ds), nonce = DateTime.Now.Ticks });
+        Post(new { type = "opened", path = ds, name = Path.GetFileName(ds), nonce = DateTime.Now.Ticks, headset = Headset(ds) });
         return true;
     }
 
@@ -665,7 +725,7 @@ sealed partial class MainForm : Form
 }
 
 sealed record LibItem(string path, string name, string trained, bool exported, int frames, int count, double fps, bool rig, int videos,
-    string kind = "4d", string format = "", string file = "");
+    string kind = "4d", string format = "", string file = "", string headset = "");
 
 sealed class RecentSplat
 {

@@ -40,6 +40,11 @@ Settings: `~/Library/Application Support/VRGSPLATT/settings.json` (`Roots`, `Las
   `~/Documents/PROJECTS/PICO GSPLAT/desktop/PicoSplat/datasets`, `~/Documents/VRGSPLATT/datasets`.
   SCAN datasets (a folder with `export/*.ply` from Brush) are listed too, as **SCAN** entries that open their
   newest splat (the Windows app does the same).
+- **Headset tags:** library entries and the open model show **QUEST** or **PICO**, from the dataset's
+  `transforms.json` (`source.pose_frame`: `Unity` = Quest app, `Pico` = PICO app) or the capture's
+  `session.json` in a `captures` folder near the datasets. No tag when that can't be found (e.g. a dataset
+  copied without its captures) and none on two-headset RIG datasets. The `PicoSplat` folder / `picosplat`
+  CLI name is historical: the same tool processes both headsets' captures.
 - **EXPORT frames**, **4D / RIG training** (4DGaussians, CUDA) and **VR** (no SteamVR / OpenXR on macOS) are
   disabled with a tooltip. Train and export on the Windows PC, then copy the `viewer/` folders over.
 - **Keys:** ⌘ works wherever the page says Ctrl (⌘+←/→ jump keyframes). Fullscreen: ⌃⌘F, the green button,
