@@ -771,25 +771,30 @@ function renderLibrary(msg) {
   $('#roots').title = msg.roots.join('\n');
   const list = $('#list');
   if (!library.length) {
-    list.innerHTML = '<div class="empty">NO TRAINED 4D MODELS FOUND<br>ADD YOUR PicoSplat\\datasets FOLDER, OR OPEN / DROP A .PLY SPLAT</div>';
+    list.innerHTML = '<div class="empty">NO TRAINED MODELS FOUND<br>ADD YOUR PicoSplat\\datasets FOLDER, OR OPEN / DROP A .PLY SPLAT</div>';
     return;
   }
   list.innerHTML = library.map((it, i) => {
     const splat = it.kind === 'splat';
+    const scan = it.kind === 'scan';   // SCAN dataset: its newest export/*.ply (Brush), found in a library folder
     const busy = exporting === it.path;
-    const info = splat
+    const info = scan
+      ? `${esc(it.format)}${it.count ? ` · <b>${it.count.toLocaleString()}</b> SPLATS` : ''} · ${esc(it.file)}${recordedOf(it) ? ` · RECORDED ${recordedOf(it)}` : ''} · TRAINED ${esc(it.trained)}`
+      : splat
       ? `${esc(it.format)}${it.count ? ` · <b>${it.count.toLocaleString()}</b> SPLATS` : ''} · OPENED ${esc(it.trained)}`
       : it.exported
         ? `<b>${it.frames}</b> FRAMES · <b>${it.count.toLocaleString()}</b> SPLATS · <b>${(it.frames / it.fps).toFixed(1)} s</b>${recordedOf(it) ? ` · RECORDED ${recordedOf(it)}` : ''} · TRAINED ${esc(it.trained)}`
         : `NOT EXPORTED YET · TRAINED ${esc(it.trained)}${it.videos ? ` · ${it.videos} VIDEOS` : ''}`;
-    const acts = splat
+    const acts = scan
+      ? '<button class="btn magenta" data-act="open">VIEW</button>'
+      : splat
       ? `<button class="btn icon purple" data-act="forget" title="Remove from this list (the file stays)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
          ${it.exported ? '<button class="btn magenta" data-act="open">VIEW</button>' : ''}`
       : `${busy ? '<button class="btn orange" data-act="cancel">CANCEL</button>'
           : `<button class="btn ${it.exported ? 'purple' : 'orange'}" data-act="export" ${exporting ? 'disabled' : ''}>${it.exported ? 'RE-EXPORT' : 'EXPORT'}</button>`}
          ${it.exported ? '<button class="btn magenta" data-act="open">VIEW</button>' : ''}`;
     return `<div class="item ${it.exported ? 'ready' : ''}" data-i="${i}" title="${esc(it.path)}">
-      <div class="badge">${splat ? '3D' : it.rig ? 'RIG' : '4D'}</div>
+      <div class="badge">${scan ? 'SCAN' : splat ? '3D' : it.rig ? 'RIG' : '4D'}</div>
       <div class="meta"><div class="n">${esc(it.name)}</div><div class="d">${info}</div>
         <div class="prog" style="display:${busy ? 'block' : 'none'}"><i></i></div><div class="log"></div></div>
       <div class="acts">

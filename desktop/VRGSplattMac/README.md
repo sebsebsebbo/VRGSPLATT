@@ -38,6 +38,8 @@ Settings: `~/Library/Application Support/VRGSPLATT/settings.json` (`Roots`, `Las
   show up. `model` is the default entry; other model folders (`model_nodepth`, …) are listed as
   `<dataset> · <model>`. Auto roots: any `PicoSplat/datasets` above the app,
   `~/Documents/PROJECTS/PICO GSPLAT/desktop/PicoSplat/datasets`, `~/Documents/VRGSPLATT/datasets`.
+  SCAN datasets (a folder with `export/*.ply` from Brush) are listed too, as **SCAN** entries that open their
+  newest splat (the Windows app does the same).
 - **EXPORT frames**, **4D / RIG training** (4DGaussians, CUDA) and **VR** (no SteamVR / OpenXR on macOS) are
   disabled with a tooltip. Train and export on the Windows PC, then copy the `viewer/` folders over.
 - **Keys:** ⌘ works wherever the page says Ctrl (⌘+←/→ jump keyframes). Fullscreen: ⌃⌘F, the green button,

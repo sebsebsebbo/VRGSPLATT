@@ -126,7 +126,9 @@ extension MainController {
                     "name": name, "path": d, "device": dev, "mode": mode, "images": images,
                     "depth": Library.exists(Library.join(d, "depth", "depth.jsonl")),
                     "clap": clap != 0,
-                    "trained": mode == "4d" ? trained4 : scanTrained, "exported": exported,
+                    // a trained SCAN is in the library too (its export/*.ply), so it gets VIEW like an exported 4D clip
+                    "trained": mode == "4d" ? trained4 : scanTrained,
+                    "exported": mode == "4d" ? exported : Library.scanSplat(dsScan) != nil,
                     "dataset": mode == "4d" ? ds4 : dsScan,
                 ])
             }

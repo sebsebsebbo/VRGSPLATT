@@ -287,6 +287,7 @@ sealed partial class MainForm : Form
     void AddRoot(string dir)
     {
         if (FindModel(dir) is { } ds && Scan(dir).Count == 1) { Open(ds); }
+        else if (ScanSplat(dir) is { } ply) OpenSplat(ply);   // a SCAN dataset: open its newest splat
         if (!settings.Roots.Contains(dir, StringComparer.OrdinalIgnoreCase)) settings.Roots.Add(dir);
         settings.Save(SettingsPath);
         SendLibrary();
@@ -500,6 +501,61 @@ sealed partial class MainForm : Form
         return found;
     }
 
+    // ------------------------------------------------------------------ SCAN datasets (static splats from Brush)
+    /// <summary>The newest splat of a SCAN dataset: export\*.ply, most training steps first (Brush writes
+    /// export\splat_&lt;steps&gt;.ply), then the newest file.</summary>
+    static string? ScanSplat(string ds)
+    {
+        var exp = Path.Combine(ds, "export");
+        if (!Directory.Exists(exp)) return null;
+        static int Steps(string p)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(Path.GetFileNameWithoutExtension(p), @"(\d+)$");
+            return m.Success && int.TryParse(m.Groups[1].Value, out var n) ? n : -1;
+        }
+        try
+        {
+            return Directory.EnumerateFiles(exp, "*.ply")
+                .OrderByDescending(Steps).ThenByDescending(p => File.GetLastWriteTimeUtc(p)).FirstOrDefault();
+        }
+        catch { return null; }
+    }
+
+    /// <summary>SCAN datasets in a library root: the root itself, or its sub-folders, that have export\*.ply.</summary>
+    static List<string> ScanDatasets(string root)
+    {
+        var found = new List<string>();
+        if (ScanSplat(root) != null) { found.Add(root); return found; }
+        if (FindModel(root) is { } self && self.Equals(root, StringComparison.OrdinalIgnoreCase)) return found;
+        try { foreach (var d in Directory.EnumerateDirectories(root)) if (ScanSplat(d) != null) found.Add(d); }
+        catch { }
+        return found;
+    }
+
+    /// <summary>Splat count and format from a .ply header (reads only the header).</summary>
+    static (int count, string format) PlyInfo(string path)
+    {
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var buf = new byte[16 << 10];
+            int n = fs.Read(buf, 0, buf.Length);
+            var head = System.Text.Encoding.ASCII.GetString(buf, 0, n);
+            int end = head.IndexOf("end_header", StringComparison.Ordinal);
+            if (end < 0) return (0, "PLY");
+            int count = 0;
+            var props = new HashSet<string>();
+            foreach (var l in head[..end].Split('\n', '\r'))
+            {
+                var w = l.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (w.Length >= 3 && w[0] == "element" && w[1] == "vertex") int.TryParse(w[2], out count);
+                if (w.Length >= 3 && w[0] == "property") props.Add(w[^1]);
+            }
+            return (count, props.Contains("packed_position") ? "COMPRESSED PLY" : props.Contains("scale_0") ? "3DGS PLY" : "POINT CLOUD");
+        }
+        catch { return (0, "PLY"); }
+    }
+
     void SendLibrary()
     {
         var items = new List<LibItem>();
@@ -521,7 +577,16 @@ sealed partial class MainForm : Form
                 rig: Path.GetFileName(ds).StartsWith("rig_"),
                 videos: Directory.Exists(videos) ? Directory.GetFiles(videos, "*.mp4").Length : 0));
         }
-        foreach (var r in settings.Recent)
+        var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var ds in roots.SelectMany(ScanDatasets).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (ScanSplat(ds) is not { } ply) continue;
+            var (count, format) = PlyInfo(ply);
+            listed.Add(ply);
+            items.Add(new LibItem(ply, Path.GetFileName(ds), File.GetLastWriteTime(ply).ToString("yyyy-MM-dd HH:mm"), true, 1, count, 0, false, 0,
+                kind: "scan", format: format, file: Path.GetFileName(ply)));
+        }
+        foreach (var r in settings.Recent.Where(r => !listed.Contains(r.Path)))
             items.Add(new LibItem(r.Path, Path.GetFileName(r.Path), r.Opened.ToString("yyyy-MM-dd HH:mm"), File.Exists(r.Path), 1, r.Count, 0, false, 0,
                 kind: "splat", format: File.Exists(r.Path) ? r.Format : "FILE MISSING"));
         items.Sort((a, b) => string.Compare(b.trained, a.trained, StringComparison.Ordinal));
@@ -534,6 +599,7 @@ sealed partial class MainForm : Form
         var viewer = Path.Combine(ds, "model", "viewer");
         if (!File.Exists(Path.Combine(viewer, "meta.json")))
         {
+            if (ScanSplat(path) is { } ply) return OpenSplat(ply);   // a SCAN dataset (TRAINING tab VIEW)
             Post(new { type = "error", message = $"{Path.GetFileName(ds)} has no exported frames yet. Use EXPORT in the library first." });
             return false;
         }
@@ -599,7 +665,7 @@ sealed partial class MainForm : Form
 }
 
 sealed record LibItem(string path, string name, string trained, bool exported, int frames, int count, double fps, bool rig, int videos,
-    string kind = "4d", string format = "");
+    string kind = "4d", string format = "", string file = "");
 
 sealed class RecentSplat
 {

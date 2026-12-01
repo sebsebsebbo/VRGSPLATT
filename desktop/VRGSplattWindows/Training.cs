@@ -158,7 +158,10 @@ sealed partial class MainForm
                     name, path = d, device = dev, mode, images,
                     depth = File.Exists(Path.Combine(d, "depth", "depth.jsonl")),
                     clap = (s?["sync"]?["clap_unix_ns"]?.GetValue<long>() ?? 0) != 0,
-                    trained = mode == "4d" ? trained : scanTrained, exported, dataset = mode == "4d" ? ds4 : Path.Combine(datasets, name),
+                    trained = mode == "4d" ? trained : scanTrained,
+                    // a trained SCAN is in the library too (its export\*.ply), so it gets VIEW like an exported 4D clip
+                    exported = mode == "4d" ? exported : ScanSplat(Path.Combine(datasets, name)) != null,
+                    dataset = mode == "4d" ? ds4 : Path.Combine(datasets, name),
                 });
             }
         var hs = Headsets().Select(h => new { h.serial, h.model }).ToArray();

@@ -287,6 +287,7 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
 
     func addRoot(_ dir: String) {
         if Library.findDataset(dir) != nil, Library.scan(dir).count == 1 { _ = open(dir) }
+        else if let ply = Library.scanSplat(dir) { _ = openSplat(ply) }   // a SCAN dataset: open its newest splat
         if !settings.Roots.contains(where: { $0.caseInsensitiveCompare(dir) == .orderedSame }) { settings.Roots.append(dir) }
         settings.save()
         sendLibrary()
@@ -309,6 +310,7 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
     @discardableResult
     func open(_ path: String) -> Bool {
         guard let ref = Library.resolve(path), Library.exists(ref.metaPath) else {
+            if let ply = Library.scanSplat(path) { return openSplat(ply) }   // a SCAN dataset (TRAINING tab VIEW)
             let n = Library.name(Library.findDataset(path) ?? path)
             error("\(n) has no exported frames yet. Export frames on the Windows PC, then copy its viewer folder here.")
             return false

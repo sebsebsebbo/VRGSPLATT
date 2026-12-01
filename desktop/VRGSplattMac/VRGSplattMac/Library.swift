@@ -128,6 +128,49 @@ enum Library {
         return kids.filter { !$0.hasPrefix(".") }.map { join(root, $0) }.filter { isDir($0) && isDataset($0) }
     }
 
+    // ------------------------------------------------------------------ SCAN datasets (static splats from Brush)
+    /// The newest splat of a SCAN dataset: export/*.ply, most training steps first (Brush writes
+    /// export/splat_<steps>.ply), then the newest file.
+    static func scanSplat(_ ds: String) -> String? {
+        let exp = join(ds, "export")
+        guard let files = try? fm.contentsOfDirectory(atPath: exp) else { return nil }
+        let plys = files.filter { !$0.hasPrefix(".") && $0.lowercased().hasSuffix(".ply") }.map { join(exp, $0) }.filter { !isDir($0) }
+        func steps(_ p: String) -> Int {
+            let stem = ((p as NSString).lastPathComponent as NSString).deletingPathExtension
+            return stem.range(of: "\\d+$", options: .regularExpression).flatMap { Int(stem[$0]) } ?? -1
+        }
+        return plys.max { a, b in
+            let sa = steps(a), sb = steps(b)
+            if sa != sb { return sa < sb }
+            return (mtime(a) ?? .distantPast) < (mtime(b) ?? .distantPast)
+        }
+    }
+
+    /// SCAN datasets in a library root: the root itself, or its sub-folders, that have export/*.ply.
+    static func scanDatasets(_ root: String) -> [String] {
+        if scanSplat(root) != nil { return [root] }
+        if isDataset(root) { return [] }
+        guard let kids = try? fm.contentsOfDirectory(atPath: root) else { return [] }
+        return kids.filter { !$0.hasPrefix(".") }.map { join(root, $0) }.filter { isDir($0) && scanSplat($0) != nil }
+    }
+
+    /// Splat count and format from a .ply header (reads only the header).
+    static func plyInfo(_ path: String) -> (count: Int, format: String) {
+        guard let fh = FileHandle(forReadingAtPath: path) else { return (0, "PLY") }
+        defer { try? fh.close() }
+        let head = String(decoding: (try? fh.read(upToCount: 16 << 10)) ?? Data(), as: UTF8.self)
+        guard let end = head.range(of: "end_header") else { return (0, "PLY") }
+        var count = 0
+        var props = Set<String>()
+        for l in head[..<end.lowerBound].split(whereSeparator: { $0 == "\n" || $0 == "\r" }) {
+            let w = l.split(separator: " ")
+            if w.count >= 3, w[0] == "element", w[1] == "vertex" { count = Int(w[2]) ?? 0 }
+            if w.count >= 3, w[0] == "property" { props.insert(String(w.last!)) }
+        }
+        let format = props.contains("packed_position") ? "COMPRESSED PLY" : props.contains("scale_0") ? "3DGS PLY" : "POINT CLOUD"
+        return (count, format)
+    }
+
     /// User roots plus any PicoSplat/datasets above the app bundle and in the usual project locations.
     static func roots(_ settings: Settings) -> [String] {
         var list = settings.Roots
@@ -174,7 +217,18 @@ enum Library {
                 ])
             }
         }
-        for r in settings.Recent {
+        var listed = Set<String>()
+        for ds in roots.flatMap(scanDatasets) where seen.insert(ds.lowercased()).inserted {
+            guard let ply = scanSplat(ds) else { continue }
+            let info = plyInfo(ply)
+            listed.insert(ply.lowercased())
+            items.append([
+                "path": ply, "name": name(ds), "file": name(ply), "trained": stamp.string(from: mtime(ply) ?? Date.distantPast),
+                "exported": true, "frames": 1, "count": info.count, "fps": 0, "rig": false, "videos": 0,
+                "kind": "scan", "format": info.format,
+            ])
+        }
+        for r in settings.Recent where !listed.contains(r.Path.lowercased()) {
             let ok = exists(r.Path)
             items.append([
                 "path": r.Path, "name": name(r.Path), "trained": stamp.string(from: r.Opened), "exported": ok,
