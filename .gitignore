@@ -1,0 +1,61 @@
+# .NET
+bin/
+obj/
+publish/
+*.user
+.vs/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Unity (capture-app = PICO, quest-app = Quest)
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Bb]uild/
+**/[Bb]uilds/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+**/[Mm]emoryCaptures/
+**/Backups-*/
+*.apk
+*.aab
+*.unitypackage
+*.slnx
+*.sln
+capture-app/*.csproj
+quest-app/*.csproj
+
+# Data: headset captures, datasets, trained models (too big for git)
+captures/
+datasets/
+desktop/PicoSplat/target/
+*.ply
+*.splat
+*.npy
+*.mp4
+
+# Local backups, run logs, one-off overnight scripts
+*.bak
+*.bak-*
+*.log
+finish-and-shutdown.ps1
+overnight-*.ps1
+
+# Unity build cache, tool-managed folders
+**/.utmp/
+capture-app/.claude/
+**/.pico-cli/
+
+# Secrets / per-machine tokens
+**/.pico-env.json
+**/DevAgentSettings.asset
+**/DevAgentSettings.asset.meta
+.env
+*.keystore
+*.jks
+*.bak2

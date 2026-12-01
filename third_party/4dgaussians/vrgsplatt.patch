@@ -1,0 +1,119 @@
+diff --git a/scene/dataset_readers.py b/scene/dataset_readers.py
+index 8a6cc42..e060089 100644
+--- a/scene/dataset_readers.py
++++ b/scene/dataset_readers.py
+@@ -248,14 +248,24 @@ def generateCamerasFromTransforms(path, template_transformsfile, extension, maxt
+         matrix = np.linalg.inv(np.array(poses))
+         R = -np.transpose(matrix[:3,:3])
+         R[:,0] = -R[:,0]
+-        T = -matrix[:3, 3]
++        T = _vrg_translation(matrix)
+         fovy = focal2fov(fov2focal(fovx, image.shape[1]), image.shape[2])
+-        FovY = fovy 
++        FovY = fovy
+         FovX = fovx
+         cam_infos.append(CameraInfo(uid=idx, R=R, T=T, FovY=FovY, FovX=FovX, image=image,
+                             image_path=None, image_name=None, width=image.shape[1], height=image.shape[2],
+                             time = time, mask=None))
+     return cam_infos
++# VRGSplatt fix (2026-11-28): upstream builds the OpenCV w2c as R = diag(1,-1,-1) Rw but T = -t, which
++# flips the x part of the translation. Harmless for D-NeRF orbits (camera right is perpendicular to its
++# position), wrong for headset captures: cameras land far from where COLMAP put them.
++# Correct: T = diag(1,-1,-1) t.  VRGSPLATT_CAMERAS=legacy restores the old behaviour, which models
++# trained before the fix need (run-4d.ps1 sets it from <model>\cameras.txt).
++def _vrg_translation(w2c_gl):
++    if os.environ.get("VRGSPLATT_CAMERAS", "fixed").lower() == "legacy":
++        return -w2c_gl[:3, 3]
++    return w2c_gl[:3, 3] * np.array([1.0, -1.0, -1.0])
++
+ def readCamerasFromTransforms(path, transformsfile, white_background, extension=".png", mapper = {}):
+     cam_infos = []
+ 
+@@ -272,7 +282,7 @@ def readCamerasFromTransforms(path, transformsfile, white_background, extension=
+             matrix = np.linalg.inv(np.array(frame["transform_matrix"]))
+             R = -np.transpose(matrix[:3,:3])
+             R[:,0] = -R[:,0]
+-            T = -matrix[:3, 3]
++            T = _vrg_translation(matrix)
+ 
+             image_path = os.path.join(path, cam_name)
+             image_name = Path(cam_name).stem
+@@ -284,11 +294,12 @@ def readCamerasFromTransforms(path, transformsfile, white_background, extension=
+ 
+             norm_data = im_data / 255.0
+             arr = norm_data[:,:,:3] * norm_data[:, :, 3:4] + bg * (1 - norm_data[:, :, 3:4])
+-            image = Image.fromarray(np.array(arr*255.0, dtype=np.byte), "RGB")
++            image = Image.fromarray(np.array(arr*255.0, dtype=np.uint8), "RGB")
+             image = PILtoTorch(image,(800,800))
+-            fovy = focal2fov(fov2focal(fovx, image.shape[1]), image.shape[2])
++            fovx_f = frame.get("camera_angle_x", fovx)  # VRGSplatt: per-frame FoV (mixed headsets)
++            fovy = focal2fov(fov2focal(fovx_f, image.shape[1]), image.shape[2])
+             FovY = fovy 
+-            FovX = fovx
++            FovX = fovx_f
+ 
+             cam_infos.append(CameraInfo(uid=idx, R=R, T=T, FovY=FovY, FovX=FovX, image=image,
+                             image_path=image_path, image_name=image_name, width=image.shape[1], height=image.shape[2],
+@@ -323,8 +334,15 @@ def readNerfSyntheticInfo(path, white_background, eval, extension=".png"):
+         test_cam_infos = []
+ 
+     nerf_normalization = getNerfppNorm(train_cam_infos)
++    # VRGSplatt: near-static headset clips have a tiny camera spread; use the dataset's scene_radius.
++    with open(os.path.join(path, "transforms_train.json")) as _f:
++        _sr = json.load(_f).get("scene_radius")
++    if _sr: nerf_normalization["radius"] = float(_sr); print(f"scene_radius override: {_sr:.2f}")
+ 
+     ply_path = os.path.join(path, "fused.ply")
++    # VRGSplatt: VRGSPLATT_INIT_PLY=<file> starts from another point cloud (e.g. depth_prior/init_points.ply)
++    if os.environ.get("VRGSPLATT_INIT_PLY"):
++        ply_path = os.environ["VRGSPLATT_INIT_PLY"]; print(f"init points: {ply_path}")
+     if not os.path.exists(ply_path):
+         # Since this data set has no colmap data, we start with random points
+         num_pts = 2000
+diff --git a/train.py b/train.py
+index 973f822..a7c30dd 100644
+--- a/train.py
++++ b/train.py
+@@ -14,6 +14,7 @@ import os, sys
+ import torch
+ from random import randint
+ from utils.loss_utils import l1_loss, ssim, l2_loss, lpips_loss
++import vrgsplatt_depth  # VRGSplatt: optional depth priors (VRGSPLATT_DEPTH)
+ from gaussian_renderer import render, network_gui
+ import sys
+ from scene import Scene, GaussianModel
+@@ -62,6 +63,7 @@ def scene_reconstruction(dataset, opt, hyper, pipe, testing_iterations, saving_i
+     iter_end = torch.cuda.Event(enable_timing = True)
+ 
+     viewpoint_stack = None
++    _vrg_depth = vrgsplatt_depth.from_env(scene)
+     ema_loss_for_log = 0.0
+     ema_psnr_for_log = 0.0
+ 
+@@ -173,6 +175,7 @@ def scene_reconstruction(dataset, opt, hyper, pipe, testing_iterations, saving_i
+         if (iteration - 1) == debug_from:
+             pipe.debug = True
+         images = []
++        depth_list = []
+         gt_images = []
+         radii_list = []
+         visibility_filter_list = []
+@@ -181,6 +184,7 @@ def scene_reconstruction(dataset, opt, hyper, pipe, testing_iterations, saving_i
+             render_pkg = render(viewpoint_cam, gaussians, pipe, background, stage=stage,cam_type=scene.dataset_type)
+             image, viewspace_point_tensor, visibility_filter, radii = render_pkg["render"], render_pkg["viewspace_points"], render_pkg["visibility_filter"], render_pkg["radii"]
+             images.append(image.unsqueeze(0))
++            depth_list.append(render_pkg["depth"])
+             if scene.dataset_type!="PanopticSports":
+                 gt_image = viewpoint_cam.original_image.cuda()
+             else:
+@@ -205,6 +209,10 @@ def scene_reconstruction(dataset, opt, hyper, pipe, testing_iterations, saving_i
+         
+ 
+         loss = Ll1
++        if _vrg_depth is not None:
++            _dl = _vrg_depth.loss(vrgsplatt_depth.names_for(scene, viewpoint_cams), depth_list, iteration)
++            if _dl is not None:
++                loss = loss + _dl
+         if stage == "fine" and hyper.time_smoothness_weight != 0:
+             # tv_loss = 0
+             tv_loss = gaussians.compute_regulation(hyper.time_smoothness_weight, hyper.l1_time_planes, hyper.plane_tv_weight)

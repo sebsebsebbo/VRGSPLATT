@@ -1,0 +1,57 @@
+ Q: how should I switch to sonnet model for the routine steps or do them myself?
+
+  Read 1 file
+
+Do them yourself. The routine steps (pull, prepare, colmap, train) are single commands, and running them yourself uses no tokens at all. If I run them, even on Sonnet, the long COLMAP and Brush logs still count against your allowance. You already have the commands in running command for gsplat datasets.txt, and they're correct.
+
+Each time, open PowerShell in desktop\PicoSplat and change the session name:
+
+dotnet run -- pull --out ../../captures
+dotnet run -- prepare ../../captures/<SESSION> --out datasets/<SESSION> --drop-blurry 0.25
+dotnet run -- colmap datasets/<SESSION> --refine
+
+Then run the Brush command from step 4 of that file.
+
+When to bring me in:
+
+┌──────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────┐
+│                        Situation                         │                        Model                         │
+├──────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────┤
+│ A command fails, or the COLMAP error comes out over ~1   │ Sonnet. Paste just the last 20–30 lines of the       │
+│ px, or there are few points                              │ error, not the whole log                             │
+├──────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────┤
+│ Small questions, or tweaking a setting                   │ Sonnet                                               │
+├──────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────┤
+│ Code changes to the capture app or picosplat, Unity      │ Opus. These need deeper reasoning, and Sonnet is     │
+│ builds, the Quest 3 port, the 4D work                    │ more likely to need several tries                    │
+└──────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────┘
+
+Switch with /model at any point in a session. Start a fresh session (/clear) when you change tasks. My project notes are saved in memory, so you lose nothing.
+
+I could also write a small run-pipeline.ps1 that takes the session name and runs pull, prepare and colmap in one go. It only prints the final point count and reprojection error, and it stops before Brush so you decide when the GPU runs. Want me to?
+
+Brewed for 13s · done 8:06
+
+I've written desktop\PicoSplat\run-pipeline.ps1. I tested it with -SkipPull on a small old capture (20261124_142108): prepare and COLMAP both ran and the summary printed correctly. I then deleted that test dataset. The pull step and Brush training haven't been run through the script yet.
+
+To use it, open PowerShell in desktop\PicoSplat and run:
+
+.\run-pipeline.ps1                        # pull from headset, then prepare + colmap the newest session
+.\run-pipeline.ps1 20261124_203439        # a specific session
+.\run-pipeline.ps1 <session> -SkipPull    # headset not connected
+.\run-pipeline.ps1 <session> -TrainOnly   # Brush only, 50k steps (add -Short for 30k)
+
+What you'll see: the console only shows each step's name and how long it took, then a short summary:
+
+--- Result: 20261124_142108 ---
+  keeping 9/11 frames after dropping the blurriest 25 %
+  131 points, reprojection error 0.15 px
+
+- Error above 1 px: the error line turns yellow, as a sign to check with me before training.
+- A step fails: it stops and prints the last 25 lines of the log. Paste just those to me; they're enough for me to diagnose it.
+- Full output: saved to datasets\<session>\pipeline.log.
+- Brush: the script stops before training and never starts it on its own. It prints the -TrainOnly command to run when you're ready, which uses the settings that gave you the "much better" result.
+- Other options: -DropBlurry 0.3 changes the blur filter (default 0.25).
+
+If PowerShell refuses to run the script because of its execution policy, run Set-ExecutionPolicy -Scope CurrentUser RemoteSigned once.
+

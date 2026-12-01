@@ -1,0 +1,13 @@
+diff --git a/spatial.h b/spatial.h
+index 280c953..a3bed5e 100644
+--- a/spatial.h
++++ b/spatial.h
+@@ -9,6 +9,6 @@
+  * For inquiries contact  george.drettakis@inria.fr
+  */
+ 
+-#include <torch/extension.h>
++#include <torch/types.h>  // was torch/extension.h: breaks nvcc+MSVC with PyTorch 2.x
+ 
+ torch::Tensor distCUDA2(const torch::Tensor& points);
+\ No newline at end of file

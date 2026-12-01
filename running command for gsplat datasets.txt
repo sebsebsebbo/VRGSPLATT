@@ -1,0 +1,23 @@
+Open PowerShell in the repo's desktop/PicoSplat folder and run these one at a time:
+
+1. Copy the newest recording off the headset (connected by USB):
+dotnet run -- pull --out ../../captures
+
+2. Build the dataset and throw out the blurriest 25% of photos (replace the folder name with your new session):
+dotnet run -- prepare ../../captures/20261124_203439 --out datasets/20261124_203439 --drop-blurry 0.25
+
+3. Run COLMAP with pose refinement. This takes a few minutes.
+dotnet run -- colmap datasets/20261124_203439 --refine
+At the end it prints the point count and a reprojection error. Under about 1 px is good.
+
+4. Train the splat with the settings that gave the "much better" result. This is the long, hot GPU run.
+$ds = (Resolve-Path datasets/20261124_203439).Path
+& $env:BRUSH_PATH $ds --total-steps 50000 --growth-stop-iter 25000 --opac-loss-weight 1e-8 --max-resolution 2048 --export-every 50000 --export-path "$ds\export" --export-name "splat_{iter}.ply"
+The splat ends up at datasets\20261124_203439\export\splat_50000.ply. Add --with-viewer to watch it train. For a shorter, cooler run, use --total-steps 30000 and --growth-stop-iter 15000.
+
+Under the hood, step 3 runs COLMAP's feature_extractor, exhaustive_matcher (or sequential_matcher above 400 images), point_triangulator, bundle_adjuster and model_converter. Running those by hand won't work well. My tool writes a model file with each photo's headset position before triangulating, and without it COLMAP would have to guess the positions from the photos alone.
+
+On the boundary: my attempt to turn it off from inside the app doesn't work on your consumer headset. That call probably only works on enterprise models. The only other route I know of is a boundary or safeguard switch in the headset's own Settings or developer options, but I haven't confirmed one exists on your model.
+
+
+recap: You're turning PICO headset recordings into Gaussian splats, and your newest 3-minute stereo recording is now on the PC. Next, run the prepare, COLMAP and Brush commands I gave you, from the PicoSplat folder.

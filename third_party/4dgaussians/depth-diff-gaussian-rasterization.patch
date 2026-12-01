@@ -1,0 +1,26 @@
+diff --git a/rasterize_points.cu b/rasterize_points.cu
+index 7f88aa8..28f7e5d 100644
+--- a/rasterize_points.cu
++++ b/rasterize_points.cu
+@@ -10,7 +10,7 @@
+  */
+ 
+ #include <math.h>
+-#include <torch/extension.h>
++#include <torch/types.h>  // was torch/extension.h: breaks nvcc+MSVC with PyTorch 2.x
+ #include <cstdio>
+ #include <sstream>
+ #include <iostream>
+diff --git a/rasterize_points.h b/rasterize_points.h
+index d77a8bf..8eb2771 100644
+--- a/rasterize_points.h
++++ b/rasterize_points.h
+@@ -10,7 +10,7 @@
+  */
+ 
+ #pragma once
+-#include <torch/extension.h>
++#include <torch/types.h>  // was torch/extension.h: breaks nvcc+MSVC with PyTorch 2.x
+ #include <cstdio>
+ #include <tuple>
+ #include <string>

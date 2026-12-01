@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRGSPLATT SteamVR</title>
+<link rel="icon" href="img/icon.png">
+<style>
+@font-face { font-family: Montserrat; font-weight: 600; src: url(fonts/Montserrat-SemiBold.ttf); }
+@font-face { font-family: Montserrat; font-weight: 800; src: url(fonts/Montserrat-ExtraBold.ttf); }
+:root { --cyan: #28e6ff; --teal: #28ffc8; --purple: #aa5aff; --magenta: #ff3cdc; --orange: #ff963c; --navy: #070b1e; --ink: #dce1ff; --dim: #8d93c4; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 40%, #121a3c 0%, #070b1e 70%); color: var(--ink);
+  font-family: Montserrat, "Segoe UI", sans-serif; font-weight: 600; display: grid; place-items: center; user-select: none; }
+canvas { display: none; }
+.neon { position: relative; background: rgba(7, 11, 30, .8); border-radius: 22px; padding: 36px 44px; width: min(620px, 92vw); text-align: center;
+  box-shadow: -8px 0 22px -6px rgba(40,230,255,.45), 8px 0 22px -6px rgba(170,90,255,.45), 0 0 30px rgba(40,230,255,.12); }
+.neon::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: linear-gradient(90deg, var(--cyan), var(--purple));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+h1 { margin: 0; font-weight: 800; font-size: 40px; letter-spacing: .06em;
+  background: linear-gradient(90deg, var(--teal), var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sub { color: var(--magenta); letter-spacing: .3em; font-size: 13px; margin-top: 4px; }
+#name { margin-top: 26px; font-size: 18px; letter-spacing: .08em; }
+#count { color: var(--dim); font-size: 13px; margin-top: 4px; letter-spacing: .1em; }
+.prog { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); margin: 22px 0 8px; overflow: hidden; }
+#bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--purple)); }
+#status { font-size: 14px; letter-spacing: .2em; color: var(--teal); } #pct { color: var(--dim); }
+#hint { color: var(--orange); font-size: 13px; margin-top: 8px; min-height: 18px; }
+button { margin-top: 22px; font: 800 18px Montserrat, sans-serif; letter-spacing: .15em; color: var(--navy); border: 0; border-radius: 14px;
+  padding: 16px 44px; background: linear-gradient(90deg, var(--cyan), var(--purple)); cursor: pointer; box-shadow: 0 0 24px rgba(40,230,255,.35); }
+button:disabled { filter: grayscale(1) brightness(.5); cursor: default; }
+.keys { margin-top: 26px; display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; text-align: left; font-size: 13px; color: var(--dim); }
+.copy { margin-top: 22px; font-size: 11px; letter-spacing: .16em; color: var(--dim); }
+.keys b { color: var(--ink); font-weight: 800; letter-spacing: .05em; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="neon">
+  <h1>VRGSPLATT</h1>
+  <div class="sub">STEAMVR · 4D SPLAT PLAYER</div>
+  <div id="name">&nbsp;</div>
+  <div id="count">&nbsp;</div>
+  <div class="prog"><div id="bar"></div></div>
+  <div><span id="status">STARTING</span> <span id="pct"></span></div>
+  <div id="hint"></div>
+  <button id="enter" disabled>ENTER VR</button>
+  <div class="keys">
+    <b>RIGHT TRIGGER</b><span>play / pause</span>
+    <b>RIGHT STICK ← →</b><span>scrub backwards / forwards</span>
+    <b>RIGHT STICK ↑ ↓</b><span>make the world bigger / smaller</span>
+    <b>LEFT STICK</b><span>walk</span>
+    <b>GRIP</b><span>grab the world and move it</span>
+    <b>A / X</b><span>back to where the headset recorded</span>
+    <b>B / Y</b><span>next headset view (rig clips)</span>
+  </div>
+  <div class="copy">© 2026 SEBASTIAN GONZALEZ AGERO · ALL RIGHTS RESERVED</div>
+</div>
+<script src="vr.js"></script>
+</body>
+</html>
