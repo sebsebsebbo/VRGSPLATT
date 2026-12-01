@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace PicoSplat;
+namespace VRGSplatt;
 
 public static class Log
 {

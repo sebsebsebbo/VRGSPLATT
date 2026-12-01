@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 
-namespace PicoSplat;
+namespace VRGSplatt;
 
 /// Two (or more) headsets filming one moving scene -> one 4DGaussians dataset.
 ///

@@ -279,7 +279,7 @@ sealed partial class MainForm : Form
 
     void AddFolder()
     {
-        using var dlg = new FolderBrowserDialog { Description = "Pick a dataset, or a folder of datasets (e.g. PicoSplat\\datasets)", UseDescriptionForTitle = true };
+        using var dlg = new FolderBrowserDialog { Description = "Pick a dataset, or a folder of datasets (e.g. VRGSplatt\\datasets)", UseDescriptionForTitle = true };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
         AddRoot(dlg.SelectedPath);
     }
@@ -470,10 +470,10 @@ sealed partial class MainForm : Form
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var list = new List<string>(settings.Roots);
-        // auto: a PicoSplat\datasets folder near the exe or in the usual project location
+        // auto: a VRGSplatt\datasets folder near the exe or in the usual project location
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
-            list.Add(Path.Combine(d.FullName, "PicoSplat", "datasets"));
-        list.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PROJECTS", "PICO GSPLAT", "desktop", "PicoSplat", "datasets"));
+            list.Add(Path.Combine(d.FullName, "VRGSplatt", "datasets"));
+        list.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PROJECTS", "PICO GSPLAT", "desktop", "VRGSplatt", "datasets"));
         foreach (var r in list)
             if (Directory.Exists(r) && seen.Add(Path.GetFullPath(r).TrimEnd('\\'))) yield return Path.GetFullPath(r).TrimEnd('\\');
     }
@@ -533,7 +533,7 @@ sealed partial class MainForm : Form
     }
 
     // ------------------------------------------------------------------ which headset captured a dataset
-    /// <summary>"QUEST", "PICO" or "" (unknown) for a dataset folder, a model folder or a splat file inside
+    /// <summary>"QUEST", "PICO", another maker's name, or "" (unknown) for a dataset folder, a model folder or a splat file inside
     /// &lt;dataset&gt;\export. Reads the dataset's transforms*.json ("source.pose_frame": Unity = Quest app,
     /// Pico = PICO app), else the capture's session.json ("device" / "pose_frame") in a captures folder near the datasets.</summary>
     static string Headset(string path)
@@ -565,9 +565,19 @@ sealed partial class MainForm : Form
     {
         var text = HeadText(sessionJson);
         var m = System.Text.RegularExpressions.Regex.Match(text, "\"device\"\\s*:\\s*\"([^\"]*)\"");
-        if (m.Success)
-            return System.Text.RegularExpressions.Regex.IsMatch(m.Groups[1].Value, "Quest|Oculus|Meta", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? "QUEST" : "PICO";
-        return PoseFrameHeadset(text) ?? "PICO";
+        if (m.Success && m.Groups[1].Value.Trim().Length > 0) return DeviceLabel(m.Groups[1].Value);
+        return PoseFrameHeadset(text) ?? "";
+    }
+
+    /// <summary>Short headset label from a device / maker + model string: QUEST (Meta / Oculus), PICO, or the maker's
+    /// own name for any other headset (Unity's deviceModel on Android is "&lt;manufacturer&gt; &lt;model&gt;").</summary>
+    static string DeviceLabel(string device)
+    {
+        var d = device.Trim();
+        if (d.Length == 0) return "";
+        if (System.Text.RegularExpressions.Regex.IsMatch(d, "Quest|Oculus|Meta", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return "QUEST";
+        if (d.Contains("Pico", StringComparison.OrdinalIgnoreCase)) return "PICO";
+        return d.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0].ToUpperInvariant();
     }
 
     static string? PoseFrameHeadset(string text)

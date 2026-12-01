@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace PicoSplat;
+namespace VRGSplatt;
 
 public record struct PlyPoint(double X, double Y, double Z, byte R, byte G, byte B);
 

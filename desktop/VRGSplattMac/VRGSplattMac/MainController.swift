@@ -276,7 +276,7 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
 
     @objc func addFolderDialog() {
         let panel = NSOpenPanel()
-        panel.message = "Pick a dataset, or a folder of datasets (e.g. PicoSplat/datasets)"
+        panel.message = "Pick a dataset, or a folder of datasets (e.g. VRGSplatt/datasets)"
         panel.prompt = "Add Folder"
         panel.canChooseDirectories = true
         panel.canChooseFiles = false

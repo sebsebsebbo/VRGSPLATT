@@ -1,7 +1,7 @@
 // VRGSPLATT for Meta Quest 3 / 3S: passthrough-camera frames + camera poses for Gaussian Splatting.
 //
 // Port of the PICO app (capture-app/Assets/PicoCapture/Scripts/PicoFrameCapture.cs). Same session
-// layout, so the desktop pipeline (picosplat prepare / colmap / Brush) works unchanged:
+// layout, so the desktop pipeline (vrgsplatt prepare / colmap / Brush) works unchanged:
 //   session.json   per-camera intrinsics ("cameras") + settings, "pose_frame": "unity"
 //   frames.jsonl   one line per saved image: file, cam, timestamp, CAMERA pose, status
 //   images/        JPEGs named <yyyyMMdd_HHmmss_fff>_cam1.jpg / _cam2.jpg (a pair shares the time)

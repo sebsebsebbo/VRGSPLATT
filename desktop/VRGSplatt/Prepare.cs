@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using SkiaSharp;
 
-namespace PicoSplat;
+namespace VRGSplatt;
 
 public enum SourceFrame { Pico, Unity }
 public enum CamAxes { Auto, Gl, Cv }

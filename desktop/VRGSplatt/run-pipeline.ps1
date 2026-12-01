@@ -30,8 +30,8 @@ $captures = Resolve-Path '..\..\captures' -ErrorAction SilentlyContinue
 if (-not $captures) { $captures = New-Item -ItemType Directory '..\..\captures' }
 $captures = "$captures"
 
-$log = Join-Path $env:TEMP 'picosplat-pipeline.log'   # moved into the dataset folder once known
-Set-Content $log "picosplat pipeline $(Get-Date -Format s)"
+$log = Join-Path $env:TEMP 'vrgsplatt-pipeline.log'   # moved into the dataset folder once known
+Set-Content $log "vrgsplatt pipeline $(Get-Date -Format s)"
 
 function Invoke-Step([string]$name, [string[]]$cliArgs) {
     Write-Host "==> $name" -ForegroundColor Cyan

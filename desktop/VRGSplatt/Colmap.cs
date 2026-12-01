@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 
-namespace PicoSplat;
+namespace VRGSplatt;
 
 /// Uses COLMAP to triangulate a seed point cloud from the headset poses (and optionally
 /// bundle-adjust those poses). The result is written back into transforms.json.

@@ -21,7 +21,7 @@ bundle file name `VRGSplatt macOS.app`; bundle id `com.vrgsplatt.macos`.
 | `web/index.html`, `web/viewer.js` | 330 / 999 | the whole UI + WebGL2 renderer | **reuse unchanged** (only the bridge differs) |
 | `web/vr.html`, `web/vr.js` | 62 / 355 | WebXR player for PC VR, served on localhost | reuse; see VR row |
 | `web/fonts`, `web/img`, `app.ico` | | Montserrat (OFL) + neon navy/cyan/purple art | reuse; keep the look |
-| `../PicoSplat/export-4d-frames.py` | | 4DGaussians → viewer frames (CUDA) | not on Mac |
+| `../VRGSplatt/export-4d-frames.py` | | 4DGaussians → viewer frames (CUDA) | not on Mac |
 
 Ignore `*.bak-*` files.
 
@@ -92,8 +92,8 @@ viewer.js (~930).
 | EXPORT frames (4DGaussians → viewer frames) | ✔ CUDA | ✖ disable the button: "Export frames on the Windows PC" |
 | VR (WebXR in Edge/Chrome via SteamVR/Link) | ✔ | ✖ no PC-VR runtime on macOS → disable the VR button with a tooltip; keep the code path |
 | TRAINING: list captures + status | ✔ | ✔ same logic (`captures/*/session.json`, `frames.jsonl`, dataset folders) |
-| TRAINING: detect headsets + PULL | ✔ | ✔ — adb: `~/Library/Android/sdk/platform-tools/adb`, `/opt/homebrew/bin/adb`, PATH (`brew install --cask android-platform-tools`). Pull = the cross-platform .NET CLI in `desktop/PicoSplat`: `dotnet run -c Release -- pull --out <captures> [--quest] --device <serial>`; it uses pico-cli when present and falls back to adb (`ADB_PATH` / `--adb`). Packages: PICO `com.vrgsplatt.app`, Quest `com.vrgsplatt.quest`. |
-| TRAINING: SCAN → static splat (prepare → COLMAP → Brush) | ✔ `run-pipeline.ps1 -Train` | ✔ — COLMAP (`brew install colmap`, CPU only, slower) + Brush (native macOS/Metal build). Run `pwsh run-pipeline.ps1 <session> -SkipPull -Train` (`brew install powershell`; script reads `$env:COLMAP_PATH`/`$env:BRUSH_PATH`) — check the script for Windows-only bits — or call `picosplat prepare` / `colmap` + brush directly from Swift. Lines starting `==> ` drive the stage/progress bar (`StageKeys`, `OnStageLine` in Training.cs). |
+| TRAINING: detect headsets + PULL | ✔ | ✔ — adb: `~/Library/Android/sdk/platform-tools/adb`, `/opt/homebrew/bin/adb`, PATH (`brew install --cask android-platform-tools`). Pull = the cross-platform .NET CLI in `desktop/VRGSplatt`: `dotnet run -c Release -- pull --out <captures> [--quest] --device <serial>`; it uses pico-cli when present and falls back to adb (`ADB_PATH` / `--adb`). Packages: PICO `com.vrgsplatt.app`, Quest `com.vrgsplatt.quest`. |
+| TRAINING: SCAN → static splat (prepare → COLMAP → Brush) | ✔ `run-pipeline.ps1 -Train` | ✔ — COLMAP (`brew install colmap`, CPU only, slower) + Brush (native macOS/Metal build). Run `pwsh run-pipeline.ps1 <session> -SkipPull -Train` (`brew install powershell`; script reads `$env:COLMAP_PATH`/`$env:BRUSH_PATH`) — check the script for Windows-only bits — or call `vrgsplatt prepare` / `colmap` + brush directly from Swift. Lines starting `==> ` drive the stage/progress bar (`StageKeys`, `OnStageLine` in Training.cs). |
 | TRAINING: 4D clip / two-headset RIG (4DGaussians + depth priors) | ✔ CUDA | ✖ disable with "Train 4D on the Windows PC"; 4D datasets trained on the PC can be copied over and viewed |
 
 ## Library detection — relax on the Mac
@@ -102,8 +102,8 @@ viewer.js (~930).
 Copied datasets usually only have `viewer/` folders. On Mac accept any
 `<dataset>/<model>/viewer/meta.json` (model folders can be `model`, `model_nodepth`,
 `model_legacy`, …: show `model` by default and offer the others), and use meta.json's write
-time when `cfg_args` is missing. Auto-roots: any `PicoSplat/datasets` above the app bundle,
-`~/Documents/PROJECTS/PICO GSPLAT/desktop/PicoSplat/datasets`, and
+time when `cfg_args` is missing. Auto-roots: any `VRGSplatt/datasets` above the app bundle,
+`~/Documents/PROJECTS/PICO GSPLAT/desktop/VRGSplatt/datasets`, and
 `~/Documents/VRGSPLATT/datasets`.
 
 ## Data to test with (copy from the PC — not in git)

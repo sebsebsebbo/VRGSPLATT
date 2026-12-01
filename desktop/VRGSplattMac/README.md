@@ -36,15 +36,15 @@ Settings: `~/Library/Application Support/VRGSPLATT/settings.json` (`Roots`, `Las
 
 - **Library** accepts any `<dataset>/<model>/viewer/meta.json`, so copied datasets with only `viewer/` folders
   show up. `model` is the default entry; other model folders (`model_nodepth`, …) are listed as
-  `<dataset> · <model>`. Auto roots: any `PicoSplat/datasets` above the app,
-  `~/Documents/PROJECTS/PICO GSPLAT/desktop/PicoSplat/datasets`, `~/Documents/VRGSPLATT/datasets`.
+  `<dataset> · <model>`. Auto roots: any `VRGSplatt/datasets` above the app,
+  `~/Documents/PROJECTS/PICO GSPLAT/desktop/VRGSplatt/datasets`, `~/Documents/VRGSPLATT/datasets`.
   SCAN datasets (a folder with `export/*.ply` from Brush) are listed too, as **SCAN** entries that open their
   newest splat (the Windows app does the same).
 - **Headset tags:** library entries and the open model show **QUEST** or **PICO**, from the dataset's
   `transforms.json` (`source.pose_frame`: `Unity` = Quest app, `Pico` = PICO app) or the capture's
   `session.json` in a `captures` folder near the datasets. No tag when that can't be found (e.g. a dataset
-  copied without its captures) and none on two-headset RIG datasets. The `PicoSplat` folder / `picosplat`
-  CLI name is historical: the same tool processes both headsets' captures.
+  copied without its captures) and none on two-headset RIG datasets. The desktop tool (`desktop/VRGSplatt`, the
+  `vrgsplatt` CLI) processes captures from any supported headset.
 - **EXPORT frames**, **4D / RIG training** (4DGaussians, CUDA) and **VR** (no SteamVR / OpenXR on macOS) are
   disabled with a tooltip. Train and export on the Windows PC, then copy the `viewer/` folders over.
 - **Keys:** ⌘ works wherever the page says Ctrl (⌘+←/→ jump keyframes). Fullscreen: ⌃⌘F, the green button,
@@ -52,8 +52,8 @@ Settings: `~/Library/Application Support/VRGSPLATT/settings.json` (`Roots`, `Las
 - **MP4 export** needs ffmpeg (`brew install ffmpeg`). It looks in `/opt/homebrew/bin`, `/usr/local/bin`, then
   PATH. Videos default to `<dataset>/<model>/videos` like on Windows (`~/Movies` when nothing is open or that
   folder isn't writable).
-- **TRAINING** finds the PicoSplat folder next to a library root (`…/PicoSplat/datasets`), above the app, in
-  the usual project folders, or from `VRGSPLATT_PICOSPLAT`. Tools (GUI apps don't get the shell PATH, so the
+- **TRAINING** finds the VRGSplatt tool folder (`desktop/VRGSplatt`) next to a library root (`…/VRGSplatt/datasets`), above the app, in
+  the usual project folders, or from `VRGSPLATT_TOOL_DIR`. Tools (GUI apps don't get the shell PATH, so the
   Homebrew / SDK folders are searched first):
   - PULL: `brew install --cask android-platform-tools dotnet-sdk`
   - SCAN training (prepare → COLMAP → Brush via `run-pipeline.ps1 -SkipPull -Train`):

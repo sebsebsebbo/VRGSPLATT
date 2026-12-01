@@ -6,7 +6,7 @@ Capture rooms in 3D and 4D with a **PICO** or **Meta Quest 3** headset and turn 
 ```
  PICO / Meta Quest 3 headset                  Windows (macOS later)
 ┌──────────────────────────┐   adb pull   ┌──────────────────────────────────────────────┐
-│ PicoFrameCapture (Unity) │ ───────────► │ picosplat prepare → [colmap] → train (Brush) │
+│ PicoFrameCapture (Unity) │ ───────────► │ vrgsplatt prepare → [colmap] → train (Brush) │
 │ RGB frame + head pose    │              │ transforms.json + seed .ply  →  splat .ply   │
 └──────────────────────────┘              └──────────────────────────────────────────────┘
 ```
@@ -59,9 +59,9 @@ Rename-Item "C:\Program Files\Unity\Hub\Editor\6000.3.25f1\Editor\Data\PlaybackE
 ```
 
 ### Build and deploy
-1. `unity open capture-app --build-target Android`, let packages resolve, then *File → Build Profiles → Android → Build* to `capture-app/Builds/PicoSplatCapture.apk`.
-2. `picosplat deploy capture-app/Builds/PicoSplatCapture.apk` installs it with camera permission granted and launches it (via `pico-cli app install/launch`).
-3. `picosplat logs` streams the app's `[PicoCapture]` log lines (via `pico-cli app logcat`).
+1. `unity open capture-app --build-target Android`, let packages resolve, then *File → Build Profiles → Android → Build* to `capture-app/Builds/VRGSplattCapture.apk`.
+2. `vrgsplatt deploy capture-app/Builds/VRGSplattCapture.apk` installs it with camera permission granted and launches it (via `pico-cli app install/launch`).
+3. `vrgsplatt logs` streams the app's `[PicoCapture]` log lines (via `pico-cli app logcat`).
    Headset over Wi-Fi: `pico-cli device connect <ip>:5555`.
 
 ### Capturing
@@ -94,12 +94,12 @@ The pose is PICO's head pose sampled at each frame's exposure timestamp
 
 ---
 
-## 2. Desktop tool (`desktop/PicoSplat`)
+## 2. Desktop tool (`desktop/VRGSplatt`)
 
 A .NET 8 CLI. The same code builds for Windows and macOS.
 
 ```powershell
-cd desktop\PicoSplat
+cd desktop\VRGSplatt
 dotnet publish -c Release -r win-x64 --self-contained -o ..\..\bin\win      # Windows
 dotnet publish -c Release -r osx-arm64 --self-contained -o ../../bin/mac   # macOS (later)
 ```
@@ -114,15 +114,15 @@ External tools (found via flag → env var → PATH):
 
 ### One command
 ```powershell
-picosplat auto --refine            # pull newest session → prepare → colmap (if found) → train
+vrgsplatt auto --refine            # pull newest session → prepare → colmap (if found) → train
 ```
 
 ### Step by step
 ```powershell
-picosplat pull                                   # → captures\<session>\
-picosplat prepare captures\20261123_101500       # → datasets\20261123_101500\
-picosplat colmap  datasets\20261123_101500 --refine
-picosplat train   datasets\20261123_101500 --steps 30000 --viewer
+vrgsplatt pull                                   # → captures\<session>\
+vrgsplatt prepare captures\20261123_101500       # → datasets\20261123_101500\
+vrgsplatt colmap  datasets\20261123_101500 --refine
+vrgsplatt train   datasets\20261123_101500 --steps 30000 --viewer
 ```
 The result is `datasets\<session>\export\splat_30000.ply`. You can also drag the dataset folder into
 the Brush app to train interactively.
@@ -145,7 +145,7 @@ prints what it chose. Check the first dataset:
 
 1. Open `images/frame_00000.jpg`. If it's upside-down, set `flipVertical = false` on the
    component (or add `--flip` to `prepare` for existing captures).
-2. Run `picosplat colmap <dataset>`. A healthy capture triangulates **tens of thousands of points
+2. Run `vrgsplatt colmap <dataset>`. A healthy capture triangulates **tens of thousands of points
    with < 1–1.5 px mean error**. If you get very few points or high error, re-run `prepare` with
    `--axes gl`, `--axes cv`, `--no-extrinsics` or `--source unity` and keep the variant that triangulates best.
 
@@ -155,7 +155,7 @@ prints what it chose. Check the first dataset:
 ```
 capture-app/                                           PICO XR Unity project (pico-cli)
   Assets/PicoCapture/Scripts/PicoFrameCapture.cs       headset capture component
-desktop/PicoSplat/                                     picosplat CLI (.NET 8)
+desktop/VRGSplatt/                                     vrgsplatt CLI (.NET 8)
   Program.cs   commands: deploy / logs / pull / prepare / colmap / train / auto
   Prepare.cs   session → transforms.json, blur filter, seed points
   Colmap.cs    pose-constrained triangulation + optional bundle adjustment

@@ -16,7 +16,7 @@
 //   depth/         depth-sensor frames while capturing (VRGSplattDepth.cs: 4 Hz SCAN, 10 Hz 4D)
 //
 // Poses are written in PICO's native right-handed frame (X right, Y up, Z back), matching
-// `picosplat prepare --source pico`.
+// `vrgsplatt prepare --source pico`.
 //
 // Two modes, picked by tilting a thumbstick left (SCAN) / right (4D) on the idle screen (same as the Quest app):
 //   SCAN  (static scene) motion-gated, sharp, non-redundant frames for a 3D splat

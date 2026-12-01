@@ -56,7 +56,7 @@ enum Tools {
     static func childEnvironment(_ extra: [String: String] = [:]) -> [String: String] {
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = pathDirs.joined(separator: ":")
-        if env["TEMP"] == nil { env["TEMP"] = NSTemporaryDirectory() }   // the PicoSplat scripts use $env:TEMP
+        if env["TEMP"] == nil { env["TEMP"] = NSTemporaryDirectory() }   // the VRGSplatt scripts use $env:TEMP
         for (k, v) in extra { env[k] = v }
         return env
     }

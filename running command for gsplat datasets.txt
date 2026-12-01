@@ -1,4 +1,4 @@
-Open PowerShell in the repo's desktop/PicoSplat folder and run these one at a time:
+Open PowerShell in the repo's desktop/VRGSplatt folder and run these one at a time:
 
 1. Copy the newest recording off the headset (connected by USB):
 dotnet run -- pull --out ../../captures
@@ -20,4 +20,4 @@ Under the hood, step 3 runs COLMAP's feature_extractor, exhaustive_matcher (or s
 On the boundary: my attempt to turn it off from inside the app doesn't work on your consumer headset. That call probably only works on enterprise models. The only other route I know of is a boundary or safeguard switch in the headset's own Settings or developer options, but I haven't confirmed one exists on your model.
 
 
-recap: You're turning PICO headset recordings into Gaussian splats, and your newest 3-minute stereo recording is now on the PC. Next, run the prepare, COLMAP and Brush commands I gave you, from the PicoSplat folder.
+recap: You're turning PICO headset recordings into Gaussian splats, and your newest 3-minute stereo recording is now on the PC. Next, run the prepare, COLMAP and Brush commands I gave you, from the VRGSplatt folder.

@@ -33,7 +33,7 @@ quest-app/*.csproj
 # Data: headset captures, datasets, trained models (too big for git)
 captures/
 datasets/
-desktop/PicoSplat/target/
+desktop/VRGSplatt/target/
 *.ply
 *.splat
 *.npy

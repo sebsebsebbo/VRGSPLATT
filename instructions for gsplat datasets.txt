@@ -4,7 +4,7 @@
 
 Do them yourself. The routine steps (pull, prepare, colmap, train) are single commands, and running them yourself uses no tokens at all. If I run them, even on Sonnet, the long COLMAP and Brush logs still count against your allowance. You already have the commands in running command for gsplat datasets.txt, and they're correct.
 
-Each time, open PowerShell in desktop\PicoSplat and change the session name:
+Each time, open PowerShell in desktop\VRGSplatt and change the session name:
 
 dotnet run -- pull --out ../../captures
 dotnet run -- prepare ../../captures/<SESSION> --out datasets/<SESSION> --drop-blurry 0.25
@@ -22,7 +22,7 @@ When to bring me in:
 ├──────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────┤
 │ Small questions, or tweaking a setting                   │ Sonnet                                               │
 ├──────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────┤
-│ Code changes to the capture app or picosplat, Unity      │ Opus. These need deeper reasoning, and Sonnet is     │
+│ Code changes to the capture app or vrgsplatt, Unity      │ Opus. These need deeper reasoning, and Sonnet is     │
 │ builds, the Quest 3 port, the 4D work                    │ more likely to need several tries                    │
 └──────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────┘
 
@@ -32,9 +32,9 @@ I could also write a small run-pipeline.ps1 that takes the session name and runs
 
 Brewed for 13s · done 8:06
 
-I've written desktop\PicoSplat\run-pipeline.ps1. I tested it with -SkipPull on a small old capture (20261124_142108): prepare and COLMAP both ran and the summary printed correctly. I then deleted that test dataset. The pull step and Brush training haven't been run through the script yet.
+I've written desktop\VRGSplatt\run-pipeline.ps1. I tested it with -SkipPull on a small old capture (20261124_142108): prepare and COLMAP both ran and the summary printed correctly. I then deleted that test dataset. The pull step and Brush training haven't been run through the script yet.
 
-To use it, open PowerShell in desktop\PicoSplat and run:
+To use it, open PowerShell in desktop\VRGSplatt and run:
 
 .\run-pipeline.ps1                        # pull from headset, then prepare + colmap the newest session
 .\run-pipeline.ps1 20261124_203439        # a specific session

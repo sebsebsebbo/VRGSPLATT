@@ -1,23 +1,23 @@
-using PicoSplat;
+using VRGSplatt;
 
 const string Usage = """
-picosplat: PICO / Meta Quest headset capture -> Brush Gaussian splat
+vrgsplatt: PICO / Meta Quest headset capture -> Brush Gaussian splat
 
-  picosplat deploy  <apk> [--package com.vrgsplatt.app]   install (camera permission granted) + launch
-  picosplat logs    [--package ...]                           follow the capture app's [PicoCapture] log
-  picosplat pull    [--package com.vrgsplatt.app] [--out captures] [--quest]
+  vrgsplatt deploy  <apk> [--package com.vrgsplatt.app]   install (camera permission granted) + launch
+  vrgsplatt logs    [--package ...]                           follow the capture app's [PicoCapture] log
+  vrgsplatt pull    [--package com.vrgsplatt.app] [--out captures] [--quest]
                     (--quest = Meta Quest app com.vrgsplatt.quest, pulled with adb)
-  picosplat prepare <session-dir> [--out <dataset-dir>] [--drop-blurry 0.10] [--every 1]
+  vrgsplatt prepare <session-dir> [--out <dataset-dir>] [--drop-blurry 0.10] [--every 1]
                     [--flip] [--source pico|unity (default: session.json pose_frame)] [--axes auto|gl|cv] [--no-extrinsics]
                     [--seed-points 150000] [--seed-depth 6] [--world colmap|pico]
                     (--world colmap = Y-down, upright in Brush/SuperSplat; pico = headset Y-up)
-  picosplat colmap  <dataset-dir> [--refine] [--colmap <path>]
-  picosplat prepare4d <session-dir> [--out datasets/<session>_4d] [--test-every 25] [--skip-colmap] [--refine]
+  vrgsplatt colmap  <dataset-dir> [--refine] [--colmap <path>]
+  vrgsplatt prepare4d <session-dir> [--out datasets/<session>_4d] [--test-every 25] [--skip-colmap] [--refine]
                     4D clip -> every frame + COLMAP-refined poses -> 4DGaussians (D-NeRF layout, time 0..1)
-  picosplat prepare4d-rig <scanA> <clipA> <scanB> <clipB> [--out ...] [--offset-ms pico=40] [--max-scan 250]
+  vrgsplatt prepare4d-rig <scanA> <clipA> <scanB> <clipB> [--out ...] [--offset-ms pico=40] [--max-scan 250]
                     two headsets: joint COLMAP of the scans aligns them, clips merged on one clock
-  picosplat train   <dataset-dir> [--steps 30000] [--viewer] [--brush <path>]
-  picosplat auto    [--package ...] [--refine] [--steps 30000]
+  vrgsplatt train   <dataset-dir> [--steps 30000] [--viewer] [--brush <path>]
+  vrgsplatt auto    [--package ...] [--refine] [--steps 30000]
                     pull -> newest session -> prepare -> colmap (if installed) -> train
 
 Headset commands go through pico-cli (PICO_CLI_PATH) and fall back to adb (ADB_PATH).

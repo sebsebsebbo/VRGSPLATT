@@ -1,4 +1,4 @@
-namespace PicoSplat;
+namespace VRGSplatt;
 
 /// Row-major 4x4 double matrix: just what pose conversion needs.
 public readonly struct Mat4

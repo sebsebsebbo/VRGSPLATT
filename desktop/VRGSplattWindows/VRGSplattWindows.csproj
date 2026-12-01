@@ -26,7 +26,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="web\**\*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
-    <EmbeddedResource Include="..\PicoSplat\export-4d-frames.py" LogicalName="export-4d-frames.py" />
+    <EmbeddedResource Include="..\VRGSplatt\export-4d-frames.py" LogicalName="export-4d-frames.py" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
 

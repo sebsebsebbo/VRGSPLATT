@@ -42,7 +42,7 @@ $repo = Join-Path $tools '4DGaussians'
 
 function Invoke-Pico([string[]]$cliArgs) {
     & dotnet run -c Release -- @cliArgs
-    if ($LASTEXITCODE -ne 0) { Write-Host "picosplat $($cliArgs[0]) failed" -ForegroundColor Red; exit 1 }
+    if ($LASTEXITCODE -ne 0) { Write-Host "vrgsplatt $($cliArgs[0]) failed" -ForegroundColor Red; exit 1 }
 }
 function Get-SessionInfo($dir) {
     $j = Get-Content (Join-Path $dir 'session.json') -Raw | ConvertFrom-Json

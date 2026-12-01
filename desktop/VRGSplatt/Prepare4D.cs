@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace PicoSplat;
+namespace VRGSplatt;
 
 /// Turns a prepared + COLMAP-refined dataset of a 4D clip (transforms.json with t_ns per frame,
 /// init_points.ply) into the D-NeRF / "Blender" layout that 4DGaussians loads:
@@ -16,7 +16,7 @@ public static class Prepare4D
         var t = JsonNode.Parse(File.ReadAllText(Path.Combine(dataset, "transforms.json")))!;
         var frames = t["frames"]!.AsArray().Select(f => f!).ToList();
         if (frames.Count == 0) throw new Exception("transforms.json has no frames");
-        if (frames.Any(f => f["t_ns"] == null)) throw new Exception("frames have no t_ns (dataset from an old picosplat?)");
+        if (frames.Any(f => f["t_ns"] == null)) throw new Exception("frames have no t_ns (dataset from an old vrgsplatt?)");
 
         // A stereo pair shares its file stem (<yyyyMMdd_HHmmss_fff>_camN) but its two timestamps can
         // differ by a few ms, so each pair's time is the earliest t_ns of the images with that stem.
@@ -58,7 +58,7 @@ public static class Prepare4D
 
         // Initial points: the COLMAP cloud, minus far outliers (they would stretch the deformation grid).
         string ply = Path.Combine(dataset, t["ply_file_path"]?.GetValue<string>() ?? "init_points.ply");
-        if (!File.Exists(ply)) throw new Exception($"no point cloud at {ply} (run `picosplat colmap <dataset> --refine` first)");
+        if (!File.Exists(ply)) throw new Exception($"no point cloud at {ply} (run `vrgsplatt colmap <dataset> --refine` first)");
         var pts = Ply.ReadPoints(ply);
         var centre = new double[3];
         for (int k = 0; k < 3; k++) centre[k] = Median(pts.Select(p => k == 0 ? p.X : k == 1 ? p.Y : p.Z));

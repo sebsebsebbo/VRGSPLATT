@@ -23,9 +23,9 @@ Write-Host "Backing up to $dest" -ForegroundColor Cyan
 Copy-Tree $root (Join-Path $dest 'PICO GSPLAT') @('/XD', 'Library', 'Temp', 'Logs', 'obj', 'bin', 'Builds', 'datasets', '.vs', 'UserSettings', 'out')
 
 # 2. Results that cost GPU time: Brush splats and trained 4D models (+ their videos)
-$ds = Join-Path $root 'desktop\PicoSplat\datasets'
+$ds = Join-Path $root 'desktop\VRGSplatt\datasets'
 foreach ($d in Get-ChildItem $ds -Directory -ErrorAction SilentlyContinue) {
-    $to = Join-Path $dest "PICO GSPLAT\desktop\PicoSplat\datasets\$($d.Name)"
+    $to = Join-Path $dest "PICO GSPLAT\desktop\VRGSplatt\datasets\$($d.Name)"
     Copy-Tree (Join-Path $d.FullName 'export') (Join-Path $to 'export')
     Copy-Tree (Join-Path $d.FullName 'model') (Join-Path $to 'model')
 }

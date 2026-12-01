@@ -155,7 +155,7 @@ enum Library {
     }
 
     // ------------------------------------------------------------------ which headset captured a dataset
-    /// "QUEST", "PICO" or "" (unknown) for a dataset folder, a model folder or a splat file inside <dataset>/export.
+    /// "QUEST", "PICO", another maker's name, or "" (unknown) for a dataset folder, a model folder or a splat file inside <dataset>/export.
     /// Reads the dataset's transforms*.json ("source.pose_frame": Unity = Quest app, Pico = PICO app), else the
     /// capture's session.json ("device" / "pose_frame") in a captures folder next to the datasets.
     static func headset(_ path: String) -> String {
@@ -180,10 +180,18 @@ enum Library {
 
     static func sessionHeadset(_ sessionJson: String) -> String {
         let text = headText(sessionJson)
-        if let dev = firstGroup(text, "\"device\"\\s*:\\s*\"([^\"]*)\"") {
-            return dev.range(of: "Quest|Oculus|Meta", options: [.regularExpression, .caseInsensitive]) != nil ? "QUEST" : "PICO"
-        }
-        return poseFrameHeadset(text) ?? "PICO"
+        if let dev = firstGroup(text, "\"device\"\\s*:\\s*\"([^\"]*)\""), !dev.isEmpty { return deviceLabel(dev) }
+        return poseFrameHeadset(text) ?? ""
+    }
+
+    /// Short headset label from a device / maker + model string: QUEST (Meta / Oculus), PICO, or the maker's own
+    /// name for any other headset (Unity's deviceModel on Android is "<manufacturer> <model>").
+    static func deviceLabel(_ device: String) -> String {
+        let d = device.trimmingCharacters(in: .whitespaces)
+        if d.isEmpty { return "" }
+        if d.range(of: "Quest|Oculus|Meta", options: [.regularExpression, .caseInsensitive]) != nil { return "QUEST" }
+        if d.range(of: "Pico", options: .caseInsensitive) != nil { return "PICO" }
+        return String(d.split(separator: " ").first ?? Substring(d)).uppercased()
     }
 
     private static func poseFrameHeadset(_ text: String) -> String? {
@@ -221,16 +229,16 @@ enum Library {
         return (count, format)
     }
 
-    /// User roots plus any PicoSplat/datasets above the app bundle and in the usual project locations.
+    /// User roots plus any VRGSplatt/datasets above the app bundle and in the usual project locations.
     static func roots(_ settings: Settings) -> [String] {
         var list = settings.Roots
         var d = Bundle.main.bundlePath
         while true {
-            list.append(join(d, "PicoSplat", "datasets"))
+            list.append(join(d, "VRGSplatt", "datasets"))
             let p = parent(d); if p == d || p.isEmpty { break }; d = p
         }
         let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].path
-        list.append(join(docs, "PROJECTS", "PICO GSPLAT", "desktop", "PicoSplat", "datasets"))
+        list.append(join(docs, "PROJECTS", "PICO GSPLAT", "desktop", "VRGSplatt", "datasets"))
         list.append(join(docs, "VRGSPLATT", "datasets"))
         var seen = Set<String>(), out: [String] = []
         for r in list {

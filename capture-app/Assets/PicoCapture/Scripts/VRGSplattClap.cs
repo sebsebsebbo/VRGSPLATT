@@ -4,7 +4,7 @@
 // room's background level counts as the clap. Its time is estimated to the audio sample (how far the peak
 // is behind the microphone's write position) and returned as Unix ns on this headset's clock, so several
 // headsets that heard the same clap can be lined up on the desktop (session.json "sync.clap_unix_ns",
-// used by picosplat prepare4d-rig).
+// used by vrgsplatt prepare4d-rig).
 using System;
 using UnityEngine;
 #if UNITY_ANDROID && !UNITY_EDITOR

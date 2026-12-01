@@ -751,7 +751,7 @@ $('#closelib').onclick = () => hideLibrary();
 
 // headset that captured a model (host: "QUEST", "PICO" or "")
 const HS_COLOR = { QUEST: 'var(--cyan)', PICO: 'var(--teal)' };
-const hsTag = (h) => h ? `<span class="tag" style="--c:${HS_COLOR[h] || 'var(--purple)'}" title="Captured with the ${h === 'QUEST' ? 'Meta Quest' : h} headset">${esc(h)}</span>` : '';
+const hsTag = (h) => h ? `<span class="tag" style="--c:${HS_COLOR[h] || 'var(--purple)'}" title="Captured with a ${h === 'QUEST' ? 'Meta Quest' : esc(h)} headset">${esc(h)}</span>` : '';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // "sort by": trained (newest model first) or recorded (newest capture first; from the yyyyMMdd_HHmmss in the name)
 let libSort = localStorage.getItem('vrg.libSort') || 'trained';
@@ -776,7 +776,7 @@ function renderLibrary(msg) {
   $('#roots').title = msg.roots.join('\n');
   const list = $('#list');
   if (!library.length) {
-    list.innerHTML = '<div class="empty">NO TRAINED MODELS FOUND<br>ADD YOUR PicoSplat\\datasets FOLDER, OR OPEN / DROP A .PLY SPLAT</div>';
+    list.innerHTML = '<div class="empty">NO TRAINED MODELS FOUND<br>ADD YOUR VRGSplatt\\datasets FOLDER, OR OPEN / DROP A .PLY SPLAT</div>';
     return;
   }
   list.innerHTML = library.map((it, i) => {
@@ -890,7 +890,7 @@ function renderTraining(m) {
   tsessions = m.sessions || []; tbusy = !!m.busy;
   for (const n of [...tsel]) if (!tsessions.some((s) => s.name === n && s.mode === '4d')) tsel.delete(n);
   const hs = m.headsets || [];
-  $('#thead').innerHTML = m.error ? esc(m.error) : 'HEADSETS: ' + ['QUEST', 'PICO'].map((k) => `<b class="${hs.some((h) => h.model === k) ? '' : 'off'}">${k} ${hs.some((h) => h.model === k) ? '●' : '○'}</b>`).join(' &nbsp; ');
+  $('#thead').innerHTML = m.error ? esc(m.error) : 'HEADSETS: ' + [...new Set(['QUEST', 'PICO', ...hs.map((h) => h.model)])].map((k) => `<b class="${hs.some((h) => h.model === k) ? '' : 'off'}">${esc(k)} ${hs.some((h) => h.model === k) ? '●' : '○'}</b>`).join(' &nbsp; ');
   $('#tjcancel').hidden = !tbusy;
   if (tbusy && m.jobName) $('#tjname').textContent = m.jobName.toUpperCase();
   const list = $('#tlist');
@@ -903,7 +903,7 @@ function renderTraining(m) {
     return `<div class="item ${s.exported ? 'ready' : ''}" data-i="${i}" title="${esc(s.path)}">
       <div class="badge">${four ? '4D' : 'SCAN'}</div>
       <div class="meta"><div class="n">${esc(s.name)}${tags}</div>
-        <div class="d"><b>${s.device}</b> · ${d} · <b>${s.images}</b> IMAGES${four ? '' : ' · 3D (BRUSH)'}</div></div>
+        <div class="d"><b>${esc(s.device)}</b> · ${d} · <b>${s.images}</b> IMAGES${four ? '' : ' · 3D (BRUSH)'}</div></div>
       <div class="acts">
         ${four ? `<label class="tick" title="Tick two clips (one per headset) for TRAIN RIG"><input type="checkbox" data-act="sel" ${tsel.has(s.name) ? 'checked' : ''}>RIG</label>` : ''}
         <button class="btn icon purple" data-act="reveal" title="Show in Explorer"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg></button>

@@ -1,5 +1,5 @@
 // VRGSPLATT macOS: TRAINING tab. Port of desktop/VRGSplattWindows/Training.cs.
-// Lists captures, detects headsets (adb), pulls captures (the PicoSplat .NET CLI) and trains SCANs
+// Lists captures, detects headsets (adb), pulls captures (the vrgsplatt .NET CLI in desktop/VRGSplatt) and trains SCANs
 // (run-pipeline.ps1 -Train: prepare -> COLMAP -> Brush, via PowerShell 7). 4D clips and two-headset rigs need
 // 4DGaussians + CUDA, so they are trained on the Windows PC. One job at a time.
 import AppKit
@@ -40,36 +40,38 @@ private func firstMatch(_ s: String, _ pattern: String) -> [String]? {
           let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
     return (0..<m.numberOfRanges).map { m.range(at: $0).location == NSNotFound ? "" : (s as NSString).substring(with: m.range(at: $0)) }
 }
+extension String { var nonEmpty: String? { isEmpty ? nil : self } }
+
 /// Shell-quotes a string for /bin/sh.
 private func sq(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
 extension MainController {
     // ------------------------------------------------------------------ locations
-    /// The PicoSplat folder (run-pipeline.ps1 / run-4d.ps1). Looked for above the app, next to the library roots
-    /// (…/PicoSplat/datasets), in the usual project locations, or set with VRGSPLATT_PICOSPLAT.
-    func picoSplatDir() -> String? {
-        func isPico(_ d: String) -> Bool {
+    /// The VRGSplatt tool folder, desktop/VRGSplatt (run-pipeline.ps1 / run-4d.ps1). Looked for above the app, next to the library roots
+    /// (…/VRGSplatt/datasets), in the usual project locations, or set with VRGSPLATT_TOOL_DIR.
+    func toolDir() -> String? {
+        func isToolDir(_ d: String) -> Bool {
             Library.exists(Library.join(d, "run-pipeline.ps1")) || Library.exists(Library.join(d, "run-4d.ps1"))
         }
         var cands: [String] = []
-        if let env = ProcessInfo.processInfo.environment["VRGSPLATT_PICOSPLAT"] { cands.append(env) }
+        if let env = ProcessInfo.processInfo.environment["VRGSPLATT_TOOL_DIR"] { cands.append(env) }
         var d = Bundle.main.bundlePath
         while true {
-            cands.append(Library.join(d, "PicoSplat")); cands.append(d)
+            cands.append(Library.join(d, "VRGSplatt")); cands.append(d)
             let p = Library.parent(d); if p == d || p.isEmpty { break }; d = p
         }
         for r in Library.roots(settings) {
             cands.append(Library.parent(r)); cands.append(Library.parent(Library.parent(r)))
-            cands.append(Library.join(r, "desktop", "PicoSplat"))
+            cands.append(Library.join(r, "desktop", "VRGSplatt"))
         }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
-        cands.append(Library.join(docs, "PROJECTS", "PICO GSPLAT", "desktop", "PicoSplat"))
-        cands.append(Library.join(docs, "VRGSPLATT", "desktop", "PicoSplat"))
-        cands.append(Library.join(docs, "VRGSPLATT", "PicoSplat"))
-        return cands.map { ($0 as NSString).standardizingPath }.first(where: isPico)
+        cands.append(Library.join(docs, "PROJECTS", "PICO GSPLAT", "desktop", "VRGSplatt"))
+        cands.append(Library.join(docs, "VRGSPLATT", "desktop", "VRGSplatt"))
+        cands.append(Library.join(docs, "VRGSPLATT", "VRGSplatt"))
+        return cands.map { ($0 as NSString).standardizingPath }.first(where: isToolDir)
     }
 
-    func capturesDir(_ pico: String) -> String { (Library.join(pico, "..", "..", "captures") as NSString).standardizingPath }
+    func capturesDir(_ tools: String) -> String { (Library.join(tools, "..", "..", "captures") as NSString).standardizingPath }
 
     static func headsets() -> [(serial: String, model: String)] {
         guard let adb = Tools.adb(), let text = Tools.capture(adb, ["devices", "-l"]) else { return [] }
@@ -78,24 +80,27 @@ extension MainController {
             .map { l in
                 let serial = String(l.split(separator: " ", maxSplits: 1)[0])
                 let model = firstMatch(l, "model:(\\S+)")?[1] ?? serial
-                return (serial, model.range(of: "Quest", options: .caseInsensitive) != nil ? "QUEST" : "PICO")
+                // the maker tells PICO / Quest / other headsets apart (model codes alone don't always)
+                let maker = Tools.capture(adb, ["-s", serial, "shell", "getprop", "ro.product.manufacturer"], timeout: 3)?
+                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                return (serial, Library.deviceLabel("\(maker) \(model)"))
             }
     }
 
     // ------------------------------------------------------------------ the session list
     func sendTraining() {
-        let pico = picoSplatDir()
+        let tools = toolDir()
         let busy = training.job?.isRunning == true
         let jobName = training.jobName
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else { return }
-            guard let pico else {
+            guard let tools else {
                 self.post(["type": "training", "sessions": [Any](), "headsets": [Any](),
-                           "error": "PicoSplat folder (run-pipeline.ps1) not found. Use ADD FOLDER on its datasets folder (desktop/PicoSplat/datasets)."])
+                           "error": "VRGSplatt tool folder (desktop/VRGSplatt, with run-pipeline.ps1) not found. Use ADD FOLDER on its datasets folder (desktop/VRGSplatt/datasets)."])
                 return
             }
-            let caps = self.capturesDir(pico)
-            let datasets = Library.join(pico, "datasets")
+            let caps = self.capturesDir(tools)
+            let datasets = Library.join(tools, "datasets")
             var sessions: [[String: Any]] = []
             let fm = FileManager.default
             let dirs = ((try? fm.contentsOfDirectory(atPath: caps)) ?? []).map { Library.join(caps, $0) }.sorted(by: >)
@@ -104,7 +109,7 @@ extension MainController {
                 guard Library.exists(sj) else { continue }
                 let s = (try? Data(contentsOf: URL(fileURLWithPath: sj))).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
                 let name = Library.name(d)
-                let dev = matches(s?["device"] as? String ?? "", "Quest|Oculus|Meta") ? "QUEST" : "PICO"
+                let dev = Library.deviceLabel(s?["device"] as? String ?? "").nonEmpty ?? "HEADSET"
                 let mode = s?["mode"] as? String ?? "scan"
                 var images = 0
                 if let data = try? Data(contentsOf: URL(fileURLWithPath: Library.join(d, "frames.jsonl"))) {
@@ -141,12 +146,12 @@ extension MainController {
 
     // ------------------------------------------------------------------ page messages
     func onTrainingMessage(_ type: String, _ m: [String: Any]) {
-        let pico = picoSplatDir()
+        let tools = toolDir()
         switch type {
         case "trainingScan": sendTraining()
         case "jobCancel": if let j = training.job, j.isRunning { Tools.killTree(j.processIdentifier) }
         case "pull":
-            guard let pico else { error("PicoSplat folder not found."); break }
+            guard let tools else { error("VRGSplatt tool folder (desktop/VRGSplatt) not found."); break }
             guard let adb = Tools.adb() else { error("adb not found. Install it with: brew install --cask android-platform-tools"); break }
             guard let dotnet = Tools.dotnet() else { error("The .NET SDK (dotnet) was not found. Install it with: brew install --cask dotnet-sdk"); break }
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -155,7 +160,7 @@ extension MainController {
                     guard let self else { return }
                     if hs.isEmpty { self.error("No headset found. Plug it in, wake it and allow USB debugging."); return }
                     // one shell line: pull from every connected headset (--device picks each one)
-                    let out = sq(self.capturesDir(pico))
+                    let out = sq(self.capturesDir(tools))
                     let cmds = hs.map { h in
                         "\(sq(dotnet)) run -c Release -- pull --out \(out)\(h.model == "QUEST" ? " --quest" : "") --device \(sq(h.serial))"
                     }
@@ -167,7 +172,7 @@ extension MainController {
         case "train4d", "trainRig":
             error("Train 4D clips and rigs on the Windows PC (4DGaussians needs an NVIDIA GPU). Copy the dataset here afterwards to watch it.")
         case "trainScan":
-            guard let pico, let s = m["session"] as? String else { break }
+            guard let tools, let s = m["session"] as? String else { break }
             var missing: [String] = []
             let pwsh = Tools.pwsh(), colmap = Tools.colmap(), brush = Tools.brush()
             if pwsh == nil { missing.append("PowerShell (brew install powershell)") }
@@ -176,12 +181,12 @@ extension MainController {
             if brush == nil { missing.append("Brush (the macOS build, or set BRUSH_PATH)") }
             if !missing.isEmpty { error("SCAN training needs " + missing.joined(separator: ", ") + "."); break }
             startJob(name: "SCAN \(s)", dataset: nil, exe: pwsh!,
-                     args: ["-NoProfile", "-File", Library.join(pico, "run-pipeline.ps1"), s, "-SkipPull", "-Train"],
+                     args: ["-NoProfile", "-File", Library.join(tools, "run-pipeline.ps1"), s, "-SkipPull", "-Train"],
                      env: ["COLMAP_PATH": colmap!, "BRUSH_PATH": brush!],
                      stages: TrainingState.plan(("prep", 3), ("build", 8), ("train", 30)))
         case "revealCaptures":
-            if let pico {
-                let caps = capturesDir(pico)
+            if let tools {
+                let caps = capturesDir(tools)
                 try? FileManager.default.createDirectory(atPath: caps, withIntermediateDirectories: true)
                 NSWorkspace.shared.open(URL(fileURLWithPath: caps, isDirectory: true))
             }
@@ -193,11 +198,11 @@ extension MainController {
     func startJob(name: String, dataset: String?, exe: String, args: [String], env: [String: String], stages: [TrainingState.Stage]) {
         let t = training
         if let j = t.job, j.isRunning { error("A training job is already running."); return }
-        guard let pico = picoSplatDir() else { error("PicoSplat folder not found."); return }
+        guard let tools = toolDir() else { error("VRGSplatt tool folder (desktop/VRGSplatt) not found."); return }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: exe)
         p.arguments = args
-        p.currentDirectoryURL = URL(fileURLWithPath: pico, isDirectory: true)
+        p.currentDirectoryURL = URL(fileURLWithPath: tools, isDirectory: true)
         p.environment = Tools.childEnvironment(env.merging(["PYTHONUTF8": "1", "NO_COLOR": "1"]) { a, _ in a })
         p.standardInput = FileHandle.nullDevice
         let out = Pipe(), err = Pipe()
