@@ -59,3 +59,10 @@ capture-app/.claude/
 *.keystore
 *.jks
 *.bak2
+
+# Xcode / macOS
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+desktop/VRGSplattMac/build/
