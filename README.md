@@ -1,6 +1,6 @@
 # VRGSPLATT
 
-Capture rooms with a **PICO** or **Meta Quest 3** headset and turn them into **Gaussian splats** with
+Capture rooms in 3D and 4D with a **PICO** or **Meta Quest 3** headset and turn them into **Gaussian splats** with
 [Brush](https://github.com/ArthurBrussee/brush).
 
 ```
