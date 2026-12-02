@@ -1,7 +1,7 @@
 # VRGSplatt: optional depth supervision for 4DGaussians (added 2026-11-29).
 #
 #   VRGSPLATT_DEPTH=<dir>        depth priors: <dir>/<image stem>.npy (float16, z-depth in dataset units,
-#                                0 = invalid), e.g. <dataset>/depth_prior from PicoSplat/depth_priors.py
+#                                0 = invalid), e.g. <dataset>/depth_prior from VRGSplatt/depth_priors.py
 #   VRGSPLATT_DEPTH_W=0.05       loss weight (relative L1, clipped); x0.2 after VRGSPLATT_DEPTH_DECAY_AT
 #   VRGSPLATT_DEPTH_DECAY_AT=7000
 # Unset = training is unchanged.
