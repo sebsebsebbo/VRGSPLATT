@@ -167,7 +167,4 @@ desktop/PicoSplat/                                     picosplat CLI (.NET 8)
 - Brush main-branch support (`--total-train-iters` replaced `--total-steps` after v0.3.0)
 
 
-
-
-
-![](https://github-visitor-counter-tau.vercel.app/api?username=sebsebsebbo&displayMode=flagMap&theme=github&mapSize=medium)
+![](https://github-visitor-counter-tau.vercel.app/api?username=sebsebsebbo&repo=VRGSPLATT&displayMode=topCountries&theme=github&columns=3&maxflags=30&showlabels=true)
