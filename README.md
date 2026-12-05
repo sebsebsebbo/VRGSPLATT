@@ -1,5 +1,9 @@
 # VRGSPLATT
 
+
+![](https://github-visitor-counter-tau.vercel.app/api?username=sebsebsebbo&repo=VRGSPLATT&displayMode=topCountries&theme=github&columns=3&maxflags=30&showlabels=true)
+
+
 Capture rooms in 3D and 4D with a **PICO** or **Meta Quest 3** headset and turn them into **Gaussian splats** with
 [Brush](https://github.com/ArthurBrussee/brush).
 
@@ -165,6 +169,3 @@ desktop/PicoSplat/                                     picosplat CLI (.NET 8)
 - GUI front-end (Avalonia, so one codebase covers Windows and macOS) wrapping the CLI steps
 - Optional depth or stereo (both RGB cameras via `PXRCapture_RenderMode_3D`) for denser seeding
 - Brush main-branch support (`--total-train-iters` replaced `--total-steps` after v0.3.0)
-
-
-![](https://github-visitor-counter-tau.vercel.app/api?username=sebsebsebbo&repo=VRGSPLATT&displayMode=topCountries&theme=github&columns=3&maxflags=30&showlabels=true)
