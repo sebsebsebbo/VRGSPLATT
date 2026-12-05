@@ -23,13 +23,23 @@ from pathlib import Path
 import numpy as np
 
 def voxel_cap(P, vox, cap=600_000):
-    """Voxel-filter P; grow the voxel until at most `cap` points remain (tiny camera spread -> tiny scene_radius)."""
+    """Voxel-filter P; grow the voxel until at most `cap` points remain (tiny camera spread -> tiny scene_radius).
+    Voxel indices are packed into one int64 key so np.unique runs 1-D (axis=0 unique was 25+ min on rig data)."""
     vox = max(vox, 1e-6)
+    P = np.asarray(P, dtype=np.float64)
+    lo = P.min(0)
     while True:
-        _, first = np.unique(np.floor(P / vox).astype(np.int64), axis=0, return_index=True)
+        q = np.floor((P - lo) / vox).astype(np.int64)
+        dims = q.max(0) + 1
+        if np.prod(dims.astype(np.float64)) < 2**62:
+            key = (q[:, 0] * dims[1] + q[:, 1]) * dims[2] + q[:, 2]
+            _, first = np.unique(key, return_index=True)
+        else:  # grid too fine to pack: fall back to row-wise unique
+            _, first = np.unique(q, axis=0, return_index=True)
         if len(first) <= cap:
             return first, vox
-        vox *= 1.5
+        # count falls at least as fast as vox^-3, so this skip never passes the 1.5x step that would fit
+        vox *= 1.5 ** max(1, int(np.log(len(first) / cap) / (3 * np.log(1.5))))
 from PIL import Image
 from plyfile import PlyData, PlyElement
 

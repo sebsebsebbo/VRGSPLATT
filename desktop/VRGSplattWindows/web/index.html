@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VRGSPLATT</title>
+<link rel="stylesheet" href="credits.css">
 <style>
 @font-face { font-family: Montserrat; font-weight: 600; src: url(fonts/Montserrat-SemiBold.ttf); }
 @font-face { font-family: Montserrat; font-weight: 700; src: url(fonts/Montserrat-Bold.ttf); }
@@ -211,6 +212,47 @@ body.dragover #drop { display: grid; }
 #tjlog { user-select: text; cursor: text; margin: 8px 0 0; height: 150px; overflow-y: auto; font: 600 10.5px/1.45 Consolas, monospace; color: #b9c3f0; white-space: pre-wrap; }
 .empty { margin: auto; text-align: center; color: var(--dim); font-size: 12px; letter-spacing: .14em; line-height: 2; }
 
+/* ---------- MONO: monochrome terminal theme (M, or the MONO button in the library) */
+body.mono {
+  --cyan: #e6e6e6; --teal: #d0d0d0; --purple: #8a8a8a; --magenta: #f2f2f2; --orange: #bdbdbd;
+  --red: #ff6b6b; --green: #d0d0d0; --navy: #000; --ink: #d6d6d6; --dim: #8a8a8a; --glass: rgba(10,10,10,.94);
+}
+body.mono, body.mono button, body.mono input { font-family: Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace; }
+body.mono *, body.mono *::before, body.mono *::after { text-shadow: none !important; box-shadow: none !important; }
+body.mono .glowtext { background: none; color: #f2f2f2; filter: none; }
+body.mono .sub, body.mono #panel .tagline, body.mono #adv .lbl { color: #a8a8a8; filter: none; }
+body.mono .spark { display: none; }
+body.mono.bg-navy #stage { background: #0b0b0b; }
+body.mono .neon { border-radius: 2px; backdrop-filter: none; border: 1px solid #5a5a5a; }
+body.mono .neon::before, body.mono .neon.caps::after { display: none; }
+body.mono .btn { border-width: 1px; border-color: #8a8a8a; border-radius: 2px; background: #000; color: #e6e6e6; }
+body.mono .btn:hover { background: #1c1c1c; border-color: #e6e6e6; }
+body.mono .btn.on, body.mono #back.on, body.mono #fwd.on, body.mono #advbtn.on { background: #e6e6e6; color: #000; }
+body.mono .btn svg { filter: none; }
+body.mono #play { background: #000; border-width: 1px; }
+body.mono #timeline .track { border: 1px solid #8a8a8a; border-radius: 0; }
+body.mono #timeline .fill, body.mono .prog i, body.mono #loading .bar i, body.mono #lbar { background: #d6d6d6; border-radius: 0; }
+body.mono #timeline .thumb { border-radius: 0; width: 8px; margin-left: -4px; background: #fff; }
+body.mono #keys i { background: #000; border-color: #e6e6e6; }
+body.mono #keys i.cur { background: #fff; }
+body.mono #info .name, body.mono #info .row b, body.mono .item .meta .n { color: #f2f2f2; }
+body.mono #info .tag, body.mono .item .badge, body.mono #list .tag, body.mono #tlist .tag {
+  color: #d6d6d6; border: 1px solid #8a8a8a; border-radius: 2px; }
+body.mono .item { border-radius: 2px; background: #050505; border: 1px solid #333; }
+body.mono .item::before { display: none; }
+body.mono .item.ready { border-color: #8a8a8a; }
+body.mono .item .meta .log { color: #ff8a8a; }
+body.mono #library { background: rgba(0,0,0,.86); backdrop-filter: none; }
+body.mono #panel { background: #070707; border: 1px solid #5a5a5a; }
+body.mono #panel .mtitle { display: block; }
+body.mono #tjob, body.mono #help span { background: #050505; border: 1px solid #333; border-radius: 2px; }
+body.mono #tjstat, body.mono #thead b { color: #e6e6e6; } body.mono #tjleft { color: #bdbdbd; }
+body.mono #drop { border: 1px dashed #d6d6d6; border-radius: 2px; }
+body.mono #list::-webkit-scrollbar-thumb, body.mono #tlist::-webkit-scrollbar-thumb { background: #5a5a5a; }
+body.mono .tick input { accent-color: #d6d6d6; }
+#panel .mtitle { display: none; position: absolute; left: 0; right: 0; top: 12%; text-align: center; font-weight: 800; font-size: clamp(22px, 4vw, 52px);
+  letter-spacing: .3em; color: #f2f2f2; }
+
 /* ---------- toast */
 #toast { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); padding: 12px 22px; z-index: 20; display: none; max-width: 70vw;
   font-size: 12px; letter-spacing: .08em; }
@@ -221,6 +263,7 @@ body.dragover #drop { display: grid; }
 </style>
 </head>
 <body class="bg-navy">
+<script>try { if (localStorage.getItem("vrgsplatt.mono") === "1") document.body.classList.add("mono"); } catch (e) {}</script>
 <div id="stage"><canvas id="gl"></canvas></div>
 
 <div id="brand">
@@ -237,7 +280,7 @@ body.dragover #drop { display: grid; }
 
 <div id="loading" class="neon"><span id="ltext">LOADING FRAMES</span> <span id="lpct">0%</span><div class="bar"><i id="lbar"></i></div></div>
 
-<div id="help"><span><b>LEFT DRAG</b> ORBIT · <b>RIGHT DRAG</b> PAN · <b>WHEEL</b> ZOOM · <b>WASD QE</b> FLY · <b>SPACE</b> PLAY · <b>← →</b> STEP (HOLD = PLAY) · <b>V</b> ADVANCED · <b>C</b> CAMERA · <b>H</b> HIDE</span></div>
+<div id="help"><span><b>LEFT DRAG</b> ORBIT · <b>RIGHT DRAG</b> PAN · <b>WHEEL</b> ZOOM · <b>WASD QE</b> FLY · <b>SPACE</b> PLAY · <b>← →</b> STEP (HOLD = PLAY) · <b>V</b> ADVANCED · <b>C</b> CAMERA · <b>M</b> MONO · <b>H</b> HIDE</span></div>
 
 <div id="adv" class="neon">
   <span class="lbl">CAMERA PATH</span>
@@ -275,7 +318,8 @@ body.dragover #drop { display: grid; }
 <div id="library">
   <div id="panel">
     <div class="tagline">WINDOWS · 4D + 3D SPLAT VIEWER</div>
-    <div id="copy">© 2026 SEBASTIAN GONZALEZ AGERO · ALL RIGHTS RESERVED</div>
+    <div class="mtitle">VRGSPLATT</div>
+    <div id="copy"><button class="crlink" data-credits title="Open-source projects, licences and credits">LICENSING &amp; CREDITS</button></div>
     <div class="body">
       <div class="toolbar">
         <div class="grow" id="roots">SEARCHING…</div>
@@ -284,6 +328,7 @@ body.dragover #drop { display: grid; }
         <button class="btn orange" id="openfile" title="Open a .ply or .splat Gaussian splat (or drop one on the window)">OPEN PLY</button>
         <button class="btn teal" id="sortbtn" title="Sort the library by when the model was trained or when the clip was recorded">SORT: TRAINED</button>
         <button class="btn purple" id="trainbtn" title="Pull captures from the headsets and train them">TRAINING</button>
+        <button class="btn purple" id="monobtn" title="Monochrome mode: plain grey-on-black, fewer colours (M)">MONO</button>
         <button class="btn magenta" id="closelib" hidden>CLOSE</button>
       </div>
       <div id="list"></div>
@@ -326,6 +371,7 @@ body.dragover #drop { display: grid; }
 <div id="toast" class="neon"></div>
 <div id="nogl"><div><div class="glowtext" style="font-size:28px;font-weight:800">VRGSPLATT</div><p>WebGL2 is not available on this machine.</p></div></div>
 
+<script src="credits.js"></script>
 <script src="viewer.js"></script>
 </body>
 </html>

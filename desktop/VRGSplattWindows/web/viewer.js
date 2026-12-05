@@ -486,6 +486,7 @@ window.addEventListener('keydown', (e) => {
     if (isFull) { send({ type: 'exitFullscreen' }); return; }
     if (meta) toggleLibrary(); return;
   }
+  if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && !vpanelOpen()) { setMono(!document.body.classList.contains('mono')); return; }
   if (!meta || !$('#library').classList.contains('hidden') || vpanelOpen()) return;
   const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); setShuttle(0); setPlaying(!playing); }
@@ -760,6 +761,19 @@ $('#refresh').onclick = () => send({ type: 'scan' });
 $('#addfolder').onclick = () => send({ type: 'addFolder' });
 $('#openfile').onclick = () => send({ type: 'openFile' });
 $('#closelib').onclick = () => hideLibrary();
+// MONO: monochrome terminal theme; remembered between runs (index.html applies it before first paint)
+function showMonoBtn() {   // the button names the mode it switches TO
+  const on = document.body.classList.contains('mono');
+  $('#monobtn').textContent = on ? 'COLOUR' : 'MONO';
+  $('#monobtn').title = on ? 'Back to the colour neon theme (M)' : 'Monochrome mode: plain grey-on-black, fewer colours (M)';
+}
+function setMono(on) {
+  document.body.classList.toggle('mono', on);
+  showMonoBtn();
+  try { localStorage.setItem('vrgsplatt.mono', on ? '1' : '0'); } catch (e) { }
+}
+$('#monobtn').onclick = () => setMono(!document.body.classList.contains('mono'));
+showMonoBtn();
 
 // headset that captured a model (host: "QUEST", "PICO" or "")
 const HS_COLOR = { QUEST: 'var(--cyan)', PICO: 'var(--teal)' };
