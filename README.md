@@ -29,7 +29,7 @@ and clutter much better than photogrammetry meshes do.
 
 ---
 
-## 1. Headset app (`capture-app/`)
+## 1. Headset app (`VRGSPLATT/`)
 
 A PICO XR Unity project generated with **pico-cli** (`pico-cli project create --sdk-type unity --mode picoxr`)
 and configured for Claude Code with `pico-cli project configure --platform unity`.
@@ -98,7 +98,7 @@ The pose is PICO's head pose sampled at each frame's exposure timestamp
 
 ---
 
-## 2. Desktop tool (`desktop/PicoSplat`)
+## 2. Desktop tool (`desktop/VRGSPLATT_Windows` and 'desktop/VRGSPLATT_macOS')
 
 A .NET 8 CLI. The same code builds for Windows and macOS.
 
