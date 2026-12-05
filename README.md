@@ -165,3 +165,9 @@ desktop/PicoSplat/                                     picosplat CLI (.NET 8)
 - GUI front-end (Avalonia, so one codebase covers Windows and macOS) wrapping the CLI steps
 - Optional depth or stereo (both RGB cameras via `PXRCapture_RenderMode_3D`) for denser seeding
 - Brush main-branch support (`--total-train-iters` replaced `--total-steps` after v0.3.0)
+
+
+
+
+
+![](https://github-visitor-counter-tau.vercel.app/api?username=sebsebsebbo&displayMode=flagMap&theme=github&mapSize=medium)
