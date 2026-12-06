@@ -66,3 +66,8 @@ xcuserdata/
 *.xcuserstate
 .DS_Store
 desktop/VRGSplattMac/build/
+
+# Kept locally, not published on GitHub (headset apps, macOS notes)
+capture-app/
+quest-app/
+desktop/forMacOS/
