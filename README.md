@@ -3,10 +3,8 @@
 Capture rooms in 3D and 4D with a **PICO** or **Meta Quest 3** headset and turn them into **Gaussian splats** with
 [Brush](https://github.com/ArthurBrussee/brush).
 
-```
-
-[![VRGSPLATT capture on MetaQuest 3](https://img.youtube.com/vi/unTvNV31aGQ/0.jpg)](https://www.youtube.com/watch?v= unTvNV31aGQ)
-
+<a href="http://www.youtube.com/watch?feature=player_embedded&v=unTvNV31aGQ" target="_blank"><img src="http://img.youtube.com/vi/unTvNV31aGQ/0.jpg"
+alt="VRGSPLATT capture on MetaQuest 3" width="240" height="180" border="10" /></a>
 ```
  PICO / Meta Quest 3 headset                  Windows (macOS later)
 ┌──────────────────────────┐   adb pull   ┌──────────────────────────────────────────────┐
