@@ -4,7 +4,9 @@ Capture rooms in 3D and 4D with a **PICO** or **Meta Quest 3** headset and turn 
 [Brush](https://github.com/ArthurBrussee/brush).
 
 ```
+
 [![VRGSPLATT capture on MetaQuest 3](https://img.youtube.com/vi/unTvNV31aGQ/0.jpg)](https://www.youtube.com/watch?v= unTvNV31aGQ)
+
 ```
  PICO / Meta Quest 3 headset                  Windows (macOS later)
 ┌──────────────────────────┐   adb pull   ┌──────────────────────────────────────────────┐
