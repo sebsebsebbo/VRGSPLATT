@@ -172,5 +172,4 @@ desktop/PicoSplat/                                     picosplat CLI (.NET 8)
 - Brush main-branch support (`--total-train-iters` replaced `--total-steps` after v0.3.0)
 
 ## Acknowledgements
-- These apps would not be possible without gallant, gSplat (https://github.com/nerfstudio-project/gsplat/blob/main/), Inria Gaussian Splatting rasterizer (https://github.com/graphdeco-inria/gaussian-
-  splatting), Depth Anything V2 Large weights.
+- These apps would not be possible without gallant, gSplat (https://github.com/nerfstudio-project/gsplat/blob/main/), Inria Gaussian Splatting rasterizer (https://github.com/graphdeco-inria/gaussian-splatting), Depth Anything V2 Large weights (https://github.com/DepthAnything/Depth-Anything-V2).
