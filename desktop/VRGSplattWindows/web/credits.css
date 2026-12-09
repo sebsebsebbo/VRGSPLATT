@@ -1,0 +1,44 @@
+/* VRGSPLATT "LICENSING & CREDITS" link + pop-up (credits.js), shared by index.html and vr.html. */
+.crlink { background: none; border: 0; border-radius: 0; margin: 0; box-shadow: none; padding: 2px 6px; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer;
+  text-decoration: underline; text-decoration-color: rgba(141,147,196,.45); text-underline-offset: 3px; }
+.crlink:hover { color: #fff; text-decoration-color: currentColor; }
+
+#credits { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(4,6,18,.72); backdrop-filter: blur(4px); }
+#credits[hidden] { display: none; }
+#credits .cr-box { position: relative; width: min(680px, 94vw); max-height: 88vh; display: flex; flex-direction: column; padding: 26px 30px 20px;
+  border-radius: 18px; background: rgba(7,11,30,.94); color: #dce1ff; font-family: Montserrat, "Segoe UI", sans-serif; font-weight: 600; text-align: left;
+  box-shadow: -8px 0 22px -6px rgba(40,230,255,.45), 8px 0 22px -6px rgba(170,90,255,.45), 0 0 30px rgba(40,230,255,.12); }
+#credits .cr-box::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: linear-gradient(90deg, #28e6ff, #aa5aff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+#credits .cr-h { font-weight: 800; font-size: 20px; letter-spacing: .12em; color: #c8f8ff; text-shadow: 0 0 8px rgba(40,230,255,.8); }
+#credits .cr-sub { font-size: 10px; letter-spacing: .2em; margin-top: 4px; color: #ffb0f2; text-shadow: 0 0 6px rgba(255,60,220,.8); }
+#credits .cr-who { margin: 16px 0 12px; display: grid; gap: 6px; font-size: 13px; }
+#credits .cr-who span { display: inline-block; width: 104px; font-size: 10px; letter-spacing: .18em; color: #8d93c4; }
+#credits .cr-who b { color: #fff; font-weight: 800; letter-spacing: .03em; }
+#credits i { font-style: normal; color: #8d93c4; font-size: 11px; }
+#credits .cr-scroll { overflow-y: auto; padding-right: 8px; user-select: text; cursor: text; }
+#credits .cr-scroll::-webkit-scrollbar { width: 6px; } #credits .cr-scroll::-webkit-scrollbar-thumb { background: #aa5aff; border-radius: 3px; }
+#credits .cr-sec { margin: 14px 0 6px; font-size: 10px; font-weight: 800; letter-spacing: .2em; color: #28ffc8; }
+#credits .cr-row { padding: 5px 0; border-bottom: 1px solid rgba(141,147,196,.15); font-size: 12.5px; }
+#credits .cr-row b { color: #fff; font-weight: 700; }
+#credits .cr-lic { float: right; font-size: 10.5px; letter-spacing: .06em; color: #ffcf9e; }
+#credits .cr-url { font: 600 11px/1.5 Consolas, Menlo, monospace; color: #9fb2ff; margin-top: 1px; }
+#credits .cr-note { font-size: 11.5px; line-height: 1.6; color: #b9c3f0; margin-top: 6px; }
+#credits .cr-foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 10.5px; letter-spacing: .08em; color: #8d93c4; }
+#credits .cr-foot span { flex: 1; }
+#credits #crclose { margin: 0; height: 34px; padding: 0 18px; border-radius: 17px; border: 2px solid #28ffc8; background: rgba(7,11,30,.7); color: #fff;
+  font: 800 11px Montserrat, "Segoe UI", sans-serif; letter-spacing: .1em; cursor: pointer; box-shadow: 0 0 10px -1px #28ffc8; }
+
+/* monochrome mode */
+body.mono #credits { background: rgba(0,0,0,.8); backdrop-filter: none; }
+body.mono #credits .cr-box { background: #0a0a0a; border: 1px solid #5a5a5a; border-radius: 2px; box-shadow: none; }
+body.mono #credits .cr-box::before { display: none; }
+body.mono #credits .cr-box, body.mono #credits #crclose { font-family: Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace; }
+body.mono #credits .cr-h { color: #f0f0f0; text-shadow: none; }
+body.mono #credits .cr-sub, body.mono #credits .cr-sec, body.mono #credits .cr-lic { color: #a8a8a8; text-shadow: none; }
+body.mono #credits .cr-url, body.mono #credits .cr-note { color: #c8c8c8; }
+body.mono #credits i, body.mono #credits .cr-who span, body.mono #credits .cr-foot { color: #8a8a8a; }
+body.mono #credits .cr-row { border-bottom-color: #262626; }
+body.mono #credits .cr-scroll::-webkit-scrollbar-thumb { background: #5a5a5a; border-radius: 0; }
+body.mono #credits #crclose { border: 1px solid #a8a8a8; border-radius: 2px; background: #000; box-shadow: none; }

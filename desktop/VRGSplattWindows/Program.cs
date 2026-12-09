@@ -60,6 +60,7 @@ sealed partial class MainForm : Form
             try { if (video is { HasExited: false }) video.Kill(true); } catch { }
             try { vrServer?.Close(); } catch { }
             try { if (job is { HasExited: false }) job.Kill(true); } catch { }
+            try { wifiCts?.Cancel(); } catch { }
         };
     }
 
@@ -212,7 +213,7 @@ sealed partial class MainForm : Form
     {
         var m = JsonNode.Parse(e.WebMessageAsJson)!;
         var path = m["path"]?.GetValue<string>();
-        if (m["type"]?.GetValue<string>() is "trainingScan" or "jobCancel" or "pull" or "train4d" or "trainRig" or "trainScan" or "revealCaptures")
+        if (m["type"]?.GetValue<string>() is "trainingScan" or "jobCancel" or "pull" or "train4d" or "trainRig" or "trainScan" or "revealCaptures" or "wifiFind" or "wifiPull")
         { OnTrainingMessage(m); return; }
         switch (m["type"]?.GetValue<string>())
         {

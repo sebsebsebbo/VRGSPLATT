@@ -230,6 +230,7 @@ async function openModel(name, nonce, path, headset) {
   sortIdx = new Uint32Array(m.count); sizeList = new Int32Array(m.count);
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32UI, m.texWidth, m.texHeight, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, null);
+  migrateSaved(modelPath);
   try { upOverride = JSON.parse(localStorage.getItem('vrg.up:' + modelPath) || 'null'); } catch { upOverride = null; }
   camFromMeta(m);
   showUp();
@@ -346,6 +347,17 @@ function updateTimeline() {
 // ------------------------------------------------------------------ camera path: keyframes on the timeline, Catmull-Rom between them
 let pathKeys = [], pathOn = true, lastPathT = NaN;
 const pathStore = () => 'vrg.path:' + modelPath;
+
+// One-time migration for the desktop tool folder rename (desktop\PicoSplat -> desktop\VRGSplatt, 2026-12): what was
+// saved under a model's old path (keyframe camera path, up axis, path shown) is copied to its new path, once.
+function migrateSaved(p) {
+  const old = p.replace(/([\\/])VRGSplatt([\\/]datasets[\\/])/, '$1PicoSplat$2');
+  if (old === p) return;
+  for (const k of ['vrg.path:', 'vrg.up:', 'vrg.pathOn:']) {
+    const v = localStorage.getItem(k + old);
+    if (v !== null && localStorage.getItem(k + p) === null) localStorage.setItem(k + p, v);
+  }
+}
 
 function loadKeys() {
   try { pathKeys = JSON.parse(localStorage.getItem(pathStore()) || '[]'); } catch { pathKeys = []; }
@@ -474,6 +486,7 @@ window.addEventListener('keydown', (e) => {
     if (isFull) { send({ type: 'exitFullscreen' }); return; }
     if (meta) toggleLibrary(); return;
   }
+  if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && !vpanelOpen()) { setMono(!document.body.classList.contains('mono')); return; }
   if (!meta || !$('#library').classList.contains('hidden') || vpanelOpen()) return;
   const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); setShuttle(0); setPlaying(!playing); }
@@ -748,6 +761,19 @@ $('#refresh').onclick = () => send({ type: 'scan' });
 $('#addfolder').onclick = () => send({ type: 'addFolder' });
 $('#openfile').onclick = () => send({ type: 'openFile' });
 $('#closelib').onclick = () => hideLibrary();
+// MONO: monochrome terminal theme; remembered between runs (index.html applies it before first paint)
+function showMonoBtn() {   // the button names the mode it switches TO
+  const on = document.body.classList.contains('mono');
+  $('#monobtn').textContent = on ? 'COLOUR' : 'MONO';
+  $('#monobtn').title = on ? 'Back to the colour neon theme (M)' : 'Monochrome mode: plain grey-on-black, fewer colours (M)';
+}
+function setMono(on) {
+  document.body.classList.toggle('mono', on);
+  showMonoBtn();
+  try { localStorage.setItem('vrgsplatt.mono', on ? '1' : '0'); } catch (e) { }
+}
+$('#monobtn').onclick = () => setMono(!document.body.classList.contains('mono'));
+showMonoBtn();
 
 // headset that captured a model (host: "QUEST", "PICO" or "")
 const HS_COLOR = { QUEST: 'var(--cyan)', PICO: 'var(--teal)' };
@@ -859,6 +885,31 @@ $('#trainbtn').onclick = () => {
 };
 $('#trefresh').onclick = () => send({ type: 'trainingScan' });
 $('#tpull').onclick = () => send({ type: 'pull' });
+// Wi-Fi: find headsets showing SEND TO COMPUTER, ask for the code on their screen, copy new captures
+$('#twifi').onclick = () => {
+  if (tbusy) { toast('A job is already running'); return; }
+  $('#twifi').disabled = true; $('#twifi').textContent = 'SEARCHING…';
+  send({ type: 'wifiFind' });
+};
+function wifiFound(m) {
+  $('#twifi').disabled = false; $('#twifi').textContent = 'WI-FI';
+  const hs = m.headsets || [];
+  if (!hs.length) {
+    const why = m.error ? m.error + '\n\n' : (m.typed ? '' : 'No headset answered on this network.\n\n');
+    const addr = prompt(why + 'In the headset, open VRGSPLATT and press GRIP (SEND TO COMPUTER). Both must be on the same Wi-Fi.\n\n' +
+      'If it still is not found, type the HEADSET ADDRESS shown there (e.g. 192.168.1.23):', '');
+    if (addr && addr.trim()) { $('#twifi').disabled = true; $('#twifi').textContent = 'SEARCHING…'; send({ type: 'wifiFind', address: addr.trim() }); }
+    return;
+  }
+  let h = hs[0];
+  if (hs.length > 1) {
+    const pick = prompt('Headsets found:\n' + hs.map((x, i) => `${i + 1}.  ${x.name}  (${x.host})`).join('\n') + '\n\nCopy from which one? Type its number:', '1');
+    h = hs[(parseInt(pick, 10) || 0) - 1];
+    if (!h) return;
+  }
+  const code = prompt(`${h.name} found at ${h.host}.\n\nType the 4-digit code shown in the headset:`, '');
+  if (code && code.trim()) send({ type: 'wifiPull', host: h.host, port: h.port, code: code.trim(), name: h.name });
+}
 $('#tjcancel').onclick = () => send({ type: 'jobCancel' });
 $('#tjshow').onclick = () => {
   const log = $('#tjlog'); log.hidden = !log.hidden;
@@ -894,7 +945,7 @@ function renderTraining(m) {
   $('#tjcancel').hidden = !tbusy;
   if (tbusy && m.jobName) $('#tjname').textContent = m.jobName.toUpperCase();
   const list = $('#tlist');
-  if (!tsessions.length) { list.innerHTML = '<div class="empty">NO CAPTURES YET<br>PLUG IN A HEADSET AND PRESS PULL FROM HEADSETS</div>'; updateRigBtn(); return; }
+  if (!tsessions.length) { list.innerHTML = '<div class="empty">NO CAPTURES YET<br>PRESS WI-FI (HEADSET: GRIP › SEND TO COMPUTER), OR PLUG IN A HEADSET AND PRESS PULL FROM HEADSETS</div>'; updateRigBtn(); return; }
   list.innerHTML = tsessions.map((s, i) => {
     const four = s.mode === '4d';
     const d = `${s.name.replace(/^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)(\d\d).*$/, '$3/$2/$1 $4:$5')}`;
@@ -944,6 +995,7 @@ function onHost(m) {
     case 'opened': openModel(m.name, m.nonce, m.path, m.headset); break;
     case 'error': toast(m.message); break;
     case 'training': renderTraining(m); break;
+    case 'wifiFound': wifiFound(m); break;
     case 'jobStarted':
       tbusy = true; $('#tjname').textContent = m.name.toUpperCase(); $('#tjstat').textContent = 'RUNNING';
       $('#tjbar').style.width = '0%'; $('#tjlog').textContent = ''; $('#tjcancel').hidden = false;

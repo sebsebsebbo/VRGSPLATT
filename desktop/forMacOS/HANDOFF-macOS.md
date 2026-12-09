@@ -2,8 +2,92 @@
 
 Goal: build **`VRGSplatt macOS.app`**, a native macOS app that matches the Windows app
 (`VRGSplatt Windows.exe`, source in `desktop/VRGSplattWindows/`) feature for feature, except
-where a Mac physically can't (no CUDA). Updated 2026-12-01 on the Windows PC; supersedes the
-2026-11-28 version (which predated the TRAINING tab, VR and copy-log features).
+where a Mac physically can't (no CUDA).
+
+## Version log: what the Mac must match
+
+| Windows version | date | git tag | Mac status |
+|---|---|---|---|
+| 1.0-pre | 2026-12-01 | `windows-v1.0-pre` | ✔ ported (`desktop/VRGSplattMac/` in that commit) |
+| 1.0.0 | 2026-12-05 | (in the `windows-v1.1.0` commit) | ☐ to do: delta §1–3 |
+| **1.1.0** | **2026-12-09** | `windows-v1.1.0` | ☐ to do: delta §4 |
+
+**Current target: Windows 1.1.0 (2026-12-09).** The Windows version lives in `<Version>` /
+`<InformationalVersion>` in `VRGSplattWindows/VRGSplattWindows.csproj`. When the Mac catches
+up, set `MARKETING_VERSION` in `VRGSplattMac/project.yml` to the same number, tick the row
+above and add the Mac commit (and a `macos-vX.Y.Z` tag). Each future Windows release adds a
+row here, a dated delta section and a `windows-vX.Y.Z` tag. Exactly what changed on Windows
+since the last Mac sync: `git diff windows-v1.0-pre windows-v1.1.0 -- desktop/VRGSplattWindows`.
+
+## Delta since the Mac's last sync (2026-12-01 → 2026-12-09)
+
+### §1 LICENSING & CREDITS pop-up, MONO/COLOUR theme (1.0.0, 2026-12-05)
+Page-only (`web/credits.js`, `web/credits.css`, `index.html`, `viewer.js`, `vr.html`). The Mac
+copies `web/` as a folder reference, so it arrives on rebuild. **Check:** the footer link
+opens the pop-up; the repository links in it open in the default browser (handle
+`target=_blank` / `window.open` in the `WKUIDelegate` → `NSWorkspace.shared.open`); MONO
+(button or `M`) survives a relaunch.
+
+### §2 Keyframe carry-over from old PicoSplat paths (2026-12-01)
+`viewer.js` only: copies saved keyframes from a `…\PicoSplat\…` model path to the
+`…\VRGSplatt\…` one. Nothing to port; just check it doesn't throw with `/` paths.
+
+### §3 Faster `voxel_cap` (2026-12-05) in `desktop/VRGSplatt/sensor_depth.py`, `depth_priors.py`
+Shared Python training tools. Nothing to port. Note: the pipeline tool folder
+`desktop/VRGSplatt` (pull CLI, training scripts) is **not in the public repo**. Copy it from
+the Windows PC to the same place on the Mac (not via git) to test the TRAINING features that use it.
+
+### §4 TRAINING › WI-FI transfer from the headset (1.1.0, 2026-12-09): **the main work**
+Copies captures from a headset with no developer mode, no cable and no adb. Reference: **`VRGSplattWindows/WifiLink.cs`** (new: port 1:1 to
+`WifiLink.swift`), plus small edits in `Program.cs` (cancel on close), `Training.cs` (`Busy`,
+new message cases), `viewer.js` (`#twifi`, `wifiFound`) and `index.html` (WI-FI button).
+The headset app is **not** in this repo; the protocol below is the whole contract:
+
+- **Discovery:** UDP broadcast of ASCII `VRGSPLATT?1` to port **47861**, sent to
+  255.255.255.255 **and** each up IPv4 interface's subnet broadcast, 3 rounds ~350 ms apart,
+  collecting replies for 1.5 s. The reply body is the `/hello` JSON; the host is the sender's
+  address. De-duplicate by host, sort by name.
+- **HTTP** on TCP **47860** (or the `port` from hello):
+  - `GET /hello` → `{"app":"VRGSPLATT","v":1,"name":"…","port":47860}`, no code. Ignore it if
+    `app` ≠ `VRGSPLATT`. Name → `Library.deviceLabel()`, fallback `HEADSET`.
+  - `GET /captures` with header `X-VRG-Code: <4 digits>` → `[{"name","bytes","files","mode"}]`
+    (`mode` is `scan` or `4d`). **403** = wrong code (after 5 wrong tries the headset shows a new one).
+  - `GET /tar/<session>` (URL-escaped) with the code → the capture folder as one uncompressed
+    tar stream. Stream it to disk; captures can be GBs.
+- **Copy rules:** skip sessions whose name doesn't match `^[A-Za-z0-9_-]{1,80}$` or that
+  already have `<captures>/<name>/session.json`. Extract into `<captures>/<name>.part/`,
+  regular files only, **rejecting any entry whose path resolves outside that folder**, then
+  rename it to `<name>` (replacing an older copy that has no `session.json`). Delete the
+  `.part` folder on failure or cancel. Foundation has no tar reader: write a small one
+  (512-byte headers, ustar `prefix` + `name`, octal size, data padded to 512; also handle GNU
+  `L` long names and pax `x` headers in case the headset sends them).
+- **Messages:** page→host `wifiFind {address?}` (with an address typed by hand, `ip` or
+  `ip:port`, call `/hello` with a 4 s timeout instead of broadcasting) and
+  `wifiPull {host, port, code, name}`; `jobCancel` also cancels a Wi-Fi copy.
+  host→page `wifiFound {headsets:[{name,host,port}], typed, error?}`, then the usual
+  `jobStarted` / `jobLine` / `jobProgress` (every 0.5 s: `pct`, `elapsed`, `left`, `stage`
+  = `CONNECTING` or `COPYING <name>`, `detail` = `"X MB OF Y GB  ·  Z MB/S"`, `step`, `steps`)
+  / `jobDone {ok, message}`, then send `training` again. `training.busy` and the
+  "A job is already running." check must count a Wi-Fi copy as busy. Copy the user-facing
+  error texts from `WifiLink.cs` so both apps say the same thing.
+- **Mac specifics:**
+  - viewer.js asks for the address, headset number and code with **`prompt()`**. WKWebView
+    returns null for it unless `MainController` implements
+    `webView(_:runJavaScriptTextInputPanelWithPrompt:defaultText:initiatedByFrame:completionHandler:)`
+    (only the alert panel exists today). Add it (an `NSAlert` with an `NSTextField`
+    accessory), and `runJavaScriptConfirmPanelWithMessage` while there.
+  - macOS 15+ **Local Network privacy:** add `NSLocalNetworkUsageDescription` to
+    `Info.plist` (e.g. "VRGSPLATT finds your headset on this Wi-Fi to copy captures."). The
+    first broadcast triggers the system prompt; if it's denied, discovery finds nothing, so the
+    typed-address path must still work, and the "no headset" error should mention System
+    Settings › Privacy & Security › Local Network. App Sandbox stays off; the Mac only makes
+    outgoing connections, so no firewall prompt.
+  - Discovery: Network.framework or a BSD UDP socket with `SO_BROADCAST`. Download:
+    `URLSession` streaming (`bytes(for:)` or a data delegate), never buffering a whole capture.
+- **Test:** a Quest running the 2026-12-09 headset build on the same Wi-Fi (in the headset,
+  press GRIP on the VRGSPLATT home screen → SEND TO COMPUTER). WI-FI finds it; a wrong code
+  gives the message; the right code copies; a second run says "Nothing new"; cancelling
+  mid-copy leaves no `.part`; typing the address by hand works.
 
 **Read the live source, not a copy:** clone the repo and use `desktop/VRGSplattWindows/` as
 the reference. (The old snapshot copies in `desktop/forMacOS/` were stale and have been
@@ -15,11 +99,13 @@ bundle file name `VRGSplatt macOS.app`; bundle id `com.vrgsplatt.macos`.
 
 | file | lines | what | port |
 |---|---|---|---|
-| `Program.cs` | 627 | WinForms + WebView2 host: resource serving, page↔host messages, library, open, MP4 export, frame export, VR server, fullscreen, settings | **port** |
-| `Training.cs` | 311 | TRAINING tab: list captures, detect headsets (adb), pull, run training scripts, progress/ETA from logs | **port** (see feature table) |
+| `Program.cs` | 764 | WinForms + WebView2 host: resource serving, page↔host messages, library, open, MP4 export, frame export, VR server, fullscreen, settings | **port** |
+| `Training.cs` | 333 | TRAINING tab: list captures, detect headsets (adb), pull, run training scripts, progress/ETA from logs | **port** (see feature table) |
+| `WifiLink.cs` | 236 | TRAINING › WI-FI: find headsets on the LAN and copy captures (no adb) | **port** (delta §4) |
 | `SplatLoader.cs` | 336 | `.ply`/`.splat` → packed RGBA32UI frame (`meta.json` + `f00000.bin`) | port to Swift 1:1 (pure math) |
-| `web/index.html`, `web/viewer.js` | 330 / 999 | the whole UI + WebGL2 renderer | **reuse unchanged** (only the bridge differs) |
-| `web/vr.html`, `web/vr.js` | 62 / 355 | WebXR player for PC VR, served on localhost | reuse; see VR row |
+| `web/index.html`, `web/viewer.js` | 378 / 1061 | the whole UI + WebGL2 renderer | **reuse unchanged** (only the bridge differs) |
+| `web/vr.html`, `web/vr.js` | 64 / 355 | WebXR player for PC VR, served on localhost | reuse; see VR row |
+| `web/credits.js`, `web/credits.css` | 70 / 44 | LICENSING & CREDITS pop-up | reuse unchanged |
 | `web/fonts`, `web/img`, `app.ico` | | Montserrat (OFL) + neon navy/cyan/purple art | reuse; keep the look |
 | `../VRGSplatt/export-4d-frames.py` | | 4DGaussians → viewer frames (CUDA) | not on Mac |
 
@@ -74,10 +160,10 @@ viewer.js (~930).
 
 - page → host: `ready scan addFolder removeFolder open openFile dropFiles forget export
   cancelExport reveal videoStart videoEnd videoCancel fullscreen exitFullscreen openVR
-  copyText trainingScan jobCancel pull train4d trainRig trainScan revealCaptures`
+  copyText trainingScan jobCancel pull train4d trainRig trainScan revealCaptures wifiFind wifiPull`
 - host → page: `library lastOpened opened loadProgress loadFailed error exportProgress
   exportDone videoReady videoCancelled videoDone fullscreen copied training jobStarted
-  jobLine jobProgress jobDone`
+  jobLine jobProgress jobDone wifiFound`
 
 ## Feature parity table
 
@@ -93,6 +179,7 @@ viewer.js (~930).
 | VR (WebXR in Edge/Chrome via SteamVR/Link) | ✔ | ✖ no PC-VR runtime on macOS → disable the VR button with a tooltip; keep the code path |
 | TRAINING: list captures + status | ✔ | ✔ same logic (`captures/*/session.json`, `frames.jsonl`, dataset folders) |
 | TRAINING: detect headsets + PULL | ✔ | ✔ — adb: `~/Library/Android/sdk/platform-tools/adb`, `/opt/homebrew/bin/adb`, PATH (`brew install --cask android-platform-tools`). Pull = the cross-platform .NET CLI in `desktop/VRGSplatt`: `dotnet run -c Release -- pull --out <captures> [--quest] --device <serial>`; it uses pico-cli when present and falls back to adb (`ADB_PATH` / `--adb`). Packages: PICO `com.vrgsplatt.app`, Quest `com.vrgsplatt.quest`. |
+| TRAINING: WI-FI (copy captures from a headset over the LAN, no adb, no developer mode) | ✔ `WifiLink.cs` | ✔ see delta §4 |
 | TRAINING: SCAN → static splat (prepare → COLMAP → Brush) | ✔ `run-pipeline.ps1 -Train` | ✔ — COLMAP (`brew install colmap`, CPU only, slower) + Brush (native macOS/Metal build). Run `pwsh run-pipeline.ps1 <session> -SkipPull -Train` (`brew install powershell`; script reads `$env:COLMAP_PATH`/`$env:BRUSH_PATH`) — check the script for Windows-only bits — or call `vrgsplatt prepare` / `colmap` + brush directly from Swift. Lines starting `==> ` drive the stage/progress bar (`StageKeys`, `OnStageLine` in Training.cs). |
 | TRAINING: 4D clip / two-headset RIG (4DGaussians + depth priors) | ✔ CUDA | ✖ disable with "Train 4D on the Windows PC"; 4D datasets trained on the PC can be copied over and viewed |
 
@@ -130,7 +217,7 @@ Xcode macOS App target (macOS 13+, arm64; universal if an Intel Mac matters).
 **App Sandbox off** (the app runs adb/ffmpeg/pwsh/colmap/brush/dotnet and reads arbitrary
 folders); hardened runtime on. Ad-hoc signing for local use; Developer ID + notarisation
 later for distribution. Copyright: "© 2026 Sebastian Gonzalez Agero. All rights reserved."
-Version 1.0.0.
+Version: the same number as the Windows release it matches (now 1.1.0, see the version log).
 
 ## Test checklist
 
@@ -147,5 +234,7 @@ Windows app.
   paths, device serials, IP addresses, Unity org/project IDs, Apple Team IDs. The author
   name in credits/copyright stays on purpose.
 - Never name the headset model in repo text beyond "PICO" / "consumer PICO OS 6 headset".
+- **Never commit or push the headset apps (`quest-app/`, `capture-app/`)**, not even to a
+  private repo. They are local-only. Stage files by explicit path, never `git add -A`.
 - Don't commit datasets, captures, `bin/`, `obj/`, `build/`, `DerivedData/`,
   `xcuserdata/`, `*.xcuserstate` (add them to `.gitignore`).

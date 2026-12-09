@@ -180,13 +180,13 @@ sealed partial class MainForm
                 });
             }
         var hs = Headsets().Select(h => new { h.serial, h.model }).ToArray();
-        Post(new { type = "training", sessions, headsets = hs, captures = caps, busy = job is { HasExited: false }, jobName });
+        Post(new { type = "training", sessions, headsets = hs, captures = caps, busy = Busy, jobName });
     }
 
     /// Runs one VRGSplatt job. args = PowerShell script + its arguments, or "dotnet" commands for pull.
     void StartJob(string name, string? dataset, string file, IEnumerable<string> args, bool exportAfter, List<Stage>? stages = null)
     {
-        if (job is { HasExited: false }) { Post(new { type = "error", message = "A training job is already running." }); return; }
+        if (Busy) { Post(new { type = "error", message = "A job is already running." }); return; }
         var tools = ToolDir();
         if (tools == null) { Post(new { type = "error", message = "VRGSplatt tool folder (desktop\\VRGSplatt) not found." }); return; }
         var psi = new ProcessStartInfo(file) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = tools };
@@ -277,7 +277,11 @@ sealed partial class MainForm
         switch (m["type"]!.GetValue<string>())
         {
             case "trainingScan": SendTraining(); break;
-            case "jobCancel": try { job?.Kill(true); } catch { } break;
+            case "jobCancel": try { job?.Kill(true); } catch { } try { wifiCts?.Cancel(); } catch { } break;
+            case "wifiFind": WifiFind(m["address"]?.GetValue<string>()); break;
+            case "wifiPull":
+                WifiPull(m["host"]!.GetValue<string>(), m["port"]!.GetValue<int>(), m["code"]!.GetValue<string>(), m["name"]?.GetValue<string>() ?? "HEADSET");
+                break;
             case "pull":
             {
                 if (tools == null) break;
