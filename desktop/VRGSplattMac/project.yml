@@ -1,0 +1,45 @@
+# XcodeGen spec for VRGSplattMac.xcodeproj (the generated project is committed too).
+# Regenerate after adding/removing files:  cd desktop/VRGSplattMac && xcodegen generate
+name: VRGSplattMac
+options:
+  bundleIdPrefix: com.vrgsplatt
+  deploymentTarget:
+    macOS: "13.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+targets:
+  VRGSplattMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: VRGSplattMac
+        excludes:
+          - "Scripts/**"
+      - path: VRGSplattMac/Scripts
+        buildPhase: resources
+      # the UI is shared with the Windows app, unchanged: copied into Resources/web as a folder reference
+      - path: ../VRGSplattWindows/web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: VRGSplatt macOS
+        PRODUCT_BUNDLE_IDENTIFIER: com.vrgsplatt.macos
+        INFOPLIST_FILE: VRGSplattMac/Info.plist
+        CODE_SIGN_ENTITLEMENTS: VRGSplattMac/VRGSplattMac.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        COMBINE_HIDPI_IMAGES: YES
+        DEAD_CODE_STRIPPING: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+      configs:
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: -O

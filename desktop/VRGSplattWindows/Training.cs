@@ -1,4 +1,4 @@
-// VRGSPLATT: TRAINING tab. Pulls captures from the headsets (picosplat pull) and runs the PicoSplat
+// VRGSPLATT: TRAINING tab. Pulls captures from the headsets (vrgsplatt pull) and runs the VRGSplatt
 // scripts on them: run-4d.ps1 for 4D clips (one headset, or two as a rig, with -Depth), run-pipeline.ps1
 // -Train for SCANs (Brush). One job at a time; output goes to the page, progress from the training log.
 using System.Diagnostics;
@@ -91,18 +91,18 @@ sealed partial class MainForm
                      step = Math.Max(stageIx, 0) + 1, steps = plan.Count };
     }
 
-    /// PicoSplat folder (run-4d.ps1): next to this app's project folder, found by walking up from the exe.
-    static string? PicoSplatDir()
+    /// VRGSplatt tool folder, desktop\VRGSplatt (run-4d.ps1): next to this app's project folder, found by walking up from the exe.
+    static string? ToolDir()
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
         {
-            var p = Path.Combine(d.FullName, "PicoSplat");
+            var p = Path.Combine(d.FullName, "VRGSplatt");
             if (File.Exists(Path.Combine(p, "run-4d.ps1"))) return p;
             if (File.Exists(Path.Combine(d.FullName, "run-4d.ps1"))) return d.FullName;
         }
         return null;
     }
-    static string CapturesDir(string pico) => Path.GetFullPath(Path.Combine(pico, "..", "..", "captures"));
+    static string CapturesDir(string tools) => Path.GetFullPath(Path.Combine(tools, "..", "..", "captures"));
     static string AdbPath()
     {
         var sdk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Android", "Sdk", "platform-tools", "adb.exe");
@@ -123,18 +123,33 @@ sealed partial class MainForm
                     var serial = l.Split(' ', 2)[0];
                     var m = Regex.Match(l, @"model:(\S+)");
                     var model = m.Success ? m.Groups[1].Value : serial;
-                    return (serial, Regex.IsMatch(model, "Quest", RegexOptions.IgnoreCase) ? "QUEST" : "PICO");
+                    // the maker tells PICO / Quest / other headsets apart (model codes alone don't always)
+                    return (serial, DeviceLabel(AdbProp(serial, "ro.product.manufacturer") + " " + model));
                 }).ToArray();
         }
         catch { return Array.Empty<(string, string)>(); }
     }
 
+    static string AdbProp(string serial, string prop)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(AdbPath()) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+            foreach (var a in new[] { "-s", serial, "shell", "getprop", prop }) psi.ArgumentList.Add(a);
+            using var p = Process.Start(psi)!;
+            var text = p.StandardOutput.ReadToEnd();
+            p.WaitForExit(3000);
+            return text.Trim();
+        }
+        catch { return ""; }
+    }
+
     void SendTraining()
     {
-        var pico = PicoSplatDir();
-        if (pico == null) { Post(new { type = "training", error = "PicoSplat folder (run-4d.ps1) not found next to this app.", sessions = Array.Empty<object>(), headsets = Array.Empty<object>() }); return; }
-        var caps = CapturesDir(pico);
-        var datasets = Path.Combine(pico, "datasets");
+        var tools = ToolDir();
+        if (tools == null) { Post(new { type = "training", error = "VRGSplatt tool folder (desktop\\VRGSplatt, with run-4d.ps1) not found next to this app.", sessions = Array.Empty<object>(), headsets = Array.Empty<object>() }); return; }
+        var caps = CapturesDir(tools);
+        var datasets = Path.Combine(tools, "datasets");
         var sessions = new List<object>();
         if (Directory.Exists(caps))
             foreach (var d in Directory.EnumerateDirectories(caps).OrderByDescending(x => x))
@@ -144,7 +159,7 @@ sealed partial class MainForm
                 JsonNode? s = null;
                 try { s = JsonNode.Parse(File.ReadAllText(sj)); } catch { }
                 var name = Path.GetFileName(d);
-                string dev = (s?["device"]?.GetValue<string>() ?? "") is var m && Regex.IsMatch(m, "Quest|Oculus|Meta") ? "QUEST" : "PICO";
+                string dev = DeviceLabel(s?["device"]?.GetValue<string>() ?? "") is { Length: > 0 } dl ? dl : "HEADSET";
                 string mode = s?["mode"]?.GetValue<string>() ?? "scan";
                 int images = 0;
                 try { images = File.ReadLines(Path.Combine(d, "frames.jsonl")).Count(l => l.Length > 2); } catch { }
@@ -158,20 +173,23 @@ sealed partial class MainForm
                     name, path = d, device = dev, mode, images,
                     depth = File.Exists(Path.Combine(d, "depth", "depth.jsonl")),
                     clap = (s?["sync"]?["clap_unix_ns"]?.GetValue<long>() ?? 0) != 0,
-                    trained = mode == "4d" ? trained : scanTrained, exported, dataset = mode == "4d" ? ds4 : Path.Combine(datasets, name),
+                    trained = mode == "4d" ? trained : scanTrained,
+                    // a trained SCAN is in the library too (its export\*.ply), so it gets VIEW like an exported 4D clip
+                    exported = mode == "4d" ? exported : ScanSplat(Path.Combine(datasets, name)) != null,
+                    dataset = mode == "4d" ? ds4 : Path.Combine(datasets, name),
                 });
             }
         var hs = Headsets().Select(h => new { h.serial, h.model }).ToArray();
         Post(new { type = "training", sessions, headsets = hs, captures = caps, busy = job is { HasExited: false }, jobName });
     }
 
-    /// Runs one PicoSplat job. args = PowerShell script + its arguments, or "dotnet" commands for pull.
+    /// Runs one VRGSplatt job. args = PowerShell script + its arguments, or "dotnet" commands for pull.
     void StartJob(string name, string? dataset, string file, IEnumerable<string> args, bool exportAfter, List<Stage>? stages = null)
     {
         if (job is { HasExited: false }) { Post(new { type = "error", message = "A training job is already running." }); return; }
-        var pico = PicoSplatDir();
-        if (pico == null) { Post(new { type = "error", message = "PicoSplat folder not found." }); return; }
-        var psi = new ProcessStartInfo(file) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = pico };
+        var tools = ToolDir();
+        if (tools == null) { Post(new { type = "error", message = "VRGSplatt tool folder (desktop\\VRGSplatt) not found." }); return; }
+        var psi = new ProcessStartInfo(file) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = tools };
         foreach (var a in args) psi.ArgumentList.Add(a);
         psi.Environment["PYTHONUTF8"] = "1";
         psi.Environment["NO_COLOR"] = "1";
@@ -254,58 +272,58 @@ sealed partial class MainForm
 
     void OnTrainingMessage(JsonNode m)
     {
-        var pico = PicoSplatDir();
-        string Script(string s) => Path.Combine(pico!, s);
+        var tools = ToolDir();
+        string Script(string s) => Path.Combine(tools!, s);
         switch (m["type"]!.GetValue<string>())
         {
             case "trainingScan": SendTraining(); break;
             case "jobCancel": try { job?.Kill(true); } catch { } break;
             case "pull":
             {
-                if (pico == null) break;
+                if (tools == null) break;
                 var hs = Headsets();
                 if (hs.Length == 0) { Post(new { type = "error", message = "No headset found. Plug it in, wake it and allow USB debugging." }); break; }
                 // one shell line: pull from every connected headset (PICO needs --device when the Quest is also plugged in)
                 var cmds = hs.Select(h => h.model == "QUEST"
-                    ? $"dotnet run -c Release -- pull --out '{CapturesDir(pico)}' --quest --device {h.serial}"
-                    : $"dotnet run -c Release -- pull --out '{CapturesDir(pico)}' --device {h.serial}");
+                    ? $"dotnet run -c Release -- pull --out '{CapturesDir(tools)}' --quest --device {h.serial}"
+                    : $"dotnet run -c Release -- pull --out '{CapturesDir(tools)}' --device {h.serial}");
                 StartJob("Pull from " + string.Join(" + ", hs.Select(h => h.model)), null, Pwsh(),
                     new[] { "-NoProfile", "-Command", string.Join("; ", cmds) }, false, Plan(("pull", 3 * hs.Length)));
                 break;
             }
             case "train4d":
             {
-                if (pico == null) break;
+                if (tools == null) break;
                 var s = m["session"]!.GetValue<string>();
                 bool depth = m["depth"]?.GetValue<bool>() ?? true;
                 var args = new List<string> { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Script("run-4d.ps1"), s };
                 if (depth) args.Add("-Depth");
-                var ds = Path.Combine(pico, "datasets", s + "_4d");
+                var ds = Path.Combine(tools, "datasets", s + "_4d");
                 StartJob($"4D {s}", ds, Pwsh(), args, true, Job4DPlan(ds, depth, rig: false));
                 break;
             }
             case "trainRig":
             {
-                if (pico == null) break;
+                if (tools == null) break;
                 // sessions: [scanA, clipA, scanB, clipB] (first = reference)
                 var ss = m["sessions"]!.AsArray().Select(x => x!.GetValue<string>()).ToArray();
                 bool depth = m["depth"]?.GetValue<bool>() ?? true;
                 var args = new List<string> { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Script("run-4d.ps1"), "-Rig", "-Sessions", string.Join(",", ss) };
                 if (depth) args.Add("-Depth");
-                var ds = Path.Combine(pico, "datasets", $"rig_{ss[1]}_4d");
+                var ds = Path.Combine(tools, "datasets", $"rig_{ss[1]}_4d");
                 StartJob($"RIG {ss[1]} + {ss[3]}", ds, Pwsh(), args, true, Job4DPlan(ds, depth, rig: true));
                 break;
             }
             case "trainScan":
             {
-                if (pico == null) break;
+                if (tools == null) break;
                 var s = m["session"]!.GetValue<string>();
                 StartJob($"SCAN {s}", null, Pwsh(),
                     new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Script("run-pipeline.ps1"), s, "-SkipPull", "-Train" }, false,
                     Plan(("prep", 3), ("build", 8), ("train", 30)));
                 break;
             }
-            case "revealCaptures": if (pico != null) Process.Start("explorer.exe", $"\"{CapturesDir(pico)}\""); break;
+            case "revealCaptures": if (tools != null) Process.Start("explorer.exe", $"\"{CapturesDir(tools)}\""); break;
         }
     }
 }

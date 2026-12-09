@@ -279,7 +279,7 @@ sealed partial class MainForm : Form
 
     void AddFolder()
     {
-        using var dlg = new FolderBrowserDialog { Description = "Pick a dataset, or a folder of datasets (e.g. PicoSplat\\datasets)", UseDescriptionForTitle = true };
+        using var dlg = new FolderBrowserDialog { Description = "Pick a dataset, or a folder of datasets (e.g. VRGSplatt\\datasets)", UseDescriptionForTitle = true };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
         AddRoot(dlg.SelectedPath);
     }
@@ -287,6 +287,7 @@ sealed partial class MainForm : Form
     void AddRoot(string dir)
     {
         if (FindModel(dir) is { } ds && Scan(dir).Count == 1) { Open(ds); }
+        else if (ScanSplat(dir) is { } ply) OpenSplat(ply);   // a SCAN dataset: open its newest splat
         if (!settings.Roots.Contains(dir, StringComparer.OrdinalIgnoreCase)) settings.Roots.Add(dir);
         settings.Save(SettingsPath);
         SendLibrary();
@@ -335,7 +336,7 @@ sealed partial class MainForm : Form
             if (settings.Recent.Count > 12) settings.Recent.RemoveRange(12, settings.Recent.Count - 12);
             settings.Save(SettingsPath);
             Text = $"VRGSPLATT  —  {name}";
-            Post(new { type = "opened", path = file, name, nonce = DateTime.Now.Ticks });
+            Post(new { type = "opened", path = file, name, nonce = DateTime.Now.Ticks, headset = Headset(file) });
         }));
         return true;
     }
@@ -469,10 +470,10 @@ sealed partial class MainForm : Form
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var list = new List<string>(settings.Roots);
-        // auto: a PicoSplat\datasets folder near the exe or in the usual project location
+        // auto: a VRGSplatt\datasets folder near the exe or in the usual project location
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
-            list.Add(Path.Combine(d.FullName, "PicoSplat", "datasets"));
-        list.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PROJECTS", "PICO GSPLAT", "desktop", "PicoSplat", "datasets"));
+            list.Add(Path.Combine(d.FullName, "VRGSplatt", "datasets"));
+        list.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PROJECTS", "PICO GSPLAT", "desktop", "VRGSplatt", "datasets"));
         foreach (var r in list)
             if (Directory.Exists(r) && seen.Add(Path.GetFullPath(r).TrimEnd('\\'))) yield return Path.GetFullPath(r).TrimEnd('\\');
     }
@@ -500,6 +501,130 @@ sealed partial class MainForm : Form
         return found;
     }
 
+    // ------------------------------------------------------------------ SCAN datasets (static splats from Brush)
+    /// <summary>The newest splat of a SCAN dataset: export\*.ply, most training steps first (Brush writes
+    /// export\splat_&lt;steps&gt;.ply), then the newest file.</summary>
+    static string? ScanSplat(string ds)
+    {
+        var exp = Path.Combine(ds, "export");
+        if (!Directory.Exists(exp)) return null;
+        static int Steps(string p)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(Path.GetFileNameWithoutExtension(p), @"(\d+)$");
+            return m.Success && int.TryParse(m.Groups[1].Value, out var n) ? n : -1;
+        }
+        try
+        {
+            return Directory.EnumerateFiles(exp, "*.ply")
+                .OrderByDescending(Steps).ThenByDescending(p => File.GetLastWriteTimeUtc(p)).FirstOrDefault();
+        }
+        catch { return null; }
+    }
+
+    /// <summary>SCAN datasets in a library root: the root itself, or its sub-folders, that have export\*.ply.</summary>
+    static List<string> ScanDatasets(string root)
+    {
+        var found = new List<string>();
+        if (ScanSplat(root) != null) { found.Add(root); return found; }
+        if (FindModel(root) is { } self && self.Equals(root, StringComparison.OrdinalIgnoreCase)) return found;
+        try { foreach (var d in Directory.EnumerateDirectories(root)) if (ScanSplat(d) != null) found.Add(d); }
+        catch { }
+        return found;
+    }
+
+    // ------------------------------------------------------------------ which headset captured a dataset
+    /// <summary>"QUEST", "PICO", another maker's name, or "" (unknown) for a dataset folder, a model folder or a splat file inside
+    /// &lt;dataset&gt;\export. Reads the dataset's transforms*.json ("source.pose_frame": Unity = Quest app,
+    /// Pico = PICO app), else the capture's session.json ("device" / "pose_frame") in a captures folder near the datasets.</summary>
+    static string Headset(string path)
+    {
+        try
+        {
+            var d = Directory.Exists(path) ? path : Path.GetDirectoryName(path) ?? path;
+            if (Path.GetFileName(d) is "export" or "viewer") d = Path.GetDirectoryName(d) ?? d;
+            if (Path.GetFileName(d).StartsWith("model", StringComparison.OrdinalIgnoreCase)) d = Path.GetDirectoryName(d) ?? d;   // <dataset>\model
+            if (Path.GetFileName(d).StartsWith("rig_")) return "";   // two headsets: the RIG badge says so
+            foreach (var t in new[] { "transforms.json", "transforms_train.json" })
+                if (PoseFrameHeadset(HeadText(Path.Combine(d, t))) is { } h) return h;
+            var session = Path.GetFileName(d);
+            if (session.EndsWith("_4d")) session = session[..^3];
+            var a = d;
+            for (int i = 0; i < 4 && Path.GetDirectoryName(a) is { } up; i++)
+            {
+                a = up;
+                var sj = Path.Combine(a, "captures", session, "session.json");
+                if (File.Exists(sj)) return SessionHeadset(sj);
+            }
+            var own = Path.Combine(d, "session.json");
+            return File.Exists(own) ? SessionHeadset(own) : "";
+        }
+        catch { return ""; }
+    }
+
+    static string SessionHeadset(string sessionJson)
+    {
+        var text = HeadText(sessionJson);
+        var m = System.Text.RegularExpressions.Regex.Match(text, "\"device\"\\s*:\\s*\"([^\"]*)\"");
+        if (m.Success && m.Groups[1].Value.Trim().Length > 0) return DeviceLabel(m.Groups[1].Value);
+        return PoseFrameHeadset(text) ?? "";
+    }
+
+    /// <summary>Short headset label from a device / maker + model string: QUEST (Meta / Oculus), PICO, or the maker's
+    /// own name for any other headset (Unity's deviceModel on Android is "&lt;manufacturer&gt; &lt;model&gt;").</summary>
+    static string DeviceLabel(string device)
+    {
+        var d = device.Trim();
+        if (d.Length == 0) return "";
+        if (System.Text.RegularExpressions.Regex.IsMatch(d, "Quest|Oculus|Meta", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return "QUEST";
+        if (d.Contains("Pico", StringComparison.OrdinalIgnoreCase)) return "PICO";
+        return d.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0].ToUpperInvariant();
+    }
+
+    static string? PoseFrameHeadset(string text)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(text, "\"pose_frame\"\\s*:\\s*\"([^\"]*)\"");
+        if (!m.Success) return null;
+        return m.Groups[1].Value.ToLowerInvariant() switch { "unity" => "QUEST", "pico" => "PICO", _ => null };
+    }
+
+    /// <summary>The first 32 KB of a text file ("source" and "device" come before the long frame lists).</summary>
+    static string HeadText(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return "";
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var buf = new byte[32 << 10];
+            int n = fs.Read(buf, 0, buf.Length);
+            return System.Text.Encoding.UTF8.GetString(buf, 0, n);
+        }
+        catch { return ""; }
+    }
+
+    /// <summary>Splat count and format from a .ply header (reads only the header).</summary>
+    static (int count, string format) PlyInfo(string path)
+    {
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var buf = new byte[16 << 10];
+            int n = fs.Read(buf, 0, buf.Length);
+            var head = System.Text.Encoding.ASCII.GetString(buf, 0, n);
+            int end = head.IndexOf("end_header", StringComparison.Ordinal);
+            if (end < 0) return (0, "PLY");
+            int count = 0;
+            var props = new HashSet<string>();
+            foreach (var l in head[..end].Split('\n', '\r'))
+            {
+                var w = l.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (w.Length >= 3 && w[0] == "element" && w[1] == "vertex") int.TryParse(w[2], out count);
+                if (w.Length >= 3 && w[0] == "property") props.Add(w[^1]);
+            }
+            return (count, props.Contains("packed_position") ? "COMPRESSED PLY" : props.Contains("scale_0") ? "3DGS PLY" : "POINT CLOUD");
+        }
+        catch { return (0, "PLY"); }
+    }
+
     void SendLibrary()
     {
         var items = new List<LibItem>();
@@ -519,11 +644,21 @@ sealed partial class MainForm : Form
                 count: meta?["count"]?.GetValue<int>() ?? 0,
                 fps: meta?["fps"]?.GetValue<double>() ?? 0,
                 rig: Path.GetFileName(ds).StartsWith("rig_"),
-                videos: Directory.Exists(videos) ? Directory.GetFiles(videos, "*.mp4").Length : 0));
+                videos: Directory.Exists(videos) ? Directory.GetFiles(videos, "*.mp4").Length : 0,
+                headset: Headset(ds)));
         }
-        foreach (var r in settings.Recent)
+        var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var ds in roots.SelectMany(ScanDatasets).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (ScanSplat(ds) is not { } ply) continue;
+            var (count, format) = PlyInfo(ply);
+            listed.Add(ply);
+            items.Add(new LibItem(ply, Path.GetFileName(ds), File.GetLastWriteTime(ply).ToString("yyyy-MM-dd HH:mm"), true, 1, count, 0, false, 0,
+                kind: "scan", format: format, file: Path.GetFileName(ply), headset: Headset(ply)));
+        }
+        foreach (var r in settings.Recent.Where(r => !listed.Contains(r.Path)))
             items.Add(new LibItem(r.Path, Path.GetFileName(r.Path), r.Opened.ToString("yyyy-MM-dd HH:mm"), File.Exists(r.Path), 1, r.Count, 0, false, 0,
-                kind: "splat", format: File.Exists(r.Path) ? r.Format : "FILE MISSING"));
+                kind: "splat", format: File.Exists(r.Path) ? r.Format : "FILE MISSING", headset: File.Exists(r.Path) ? Headset(r.Path) : ""));
         items.Sort((a, b) => string.Compare(b.trained, a.trained, StringComparison.Ordinal));
         Post(new { type = "library", items, roots, userRoots = settings.Roots, exporting = export is { HasExited: false } });
     }
@@ -534,6 +669,7 @@ sealed partial class MainForm : Form
         var viewer = Path.Combine(ds, "model", "viewer");
         if (!File.Exists(Path.Combine(viewer, "meta.json")))
         {
+            if (ScanSplat(path) is { } ply) return OpenSplat(ply);   // a SCAN dataset (TRAINING tab VIEW)
             Post(new { type = "error", message = $"{Path.GetFileName(ds)} has no exported frames yet. Use EXPORT in the library first." });
             return false;
         }
@@ -544,7 +680,7 @@ sealed partial class MainForm : Form
         settings.LastOpened = ds;
         settings.Save(SettingsPath);
         Text = $"VRGSPLATT  —  {Path.GetFileName(ds)}";
-        Post(new { type = "opened", path = ds, name = Path.GetFileName(ds), nonce = DateTime.Now.Ticks });
+        Post(new { type = "opened", path = ds, name = Path.GetFileName(ds), nonce = DateTime.Now.Ticks, headset = Headset(ds) });
         return true;
     }
 
@@ -599,7 +735,7 @@ sealed partial class MainForm : Form
 }
 
 sealed record LibItem(string path, string name, string trained, bool exported, int frames, int count, double fps, bool rig, int videos,
-    string kind = "4d", string format = "");
+    string kind = "4d", string format = "", string file = "", string headset = "");
 
 sealed class RecentSplat
 {

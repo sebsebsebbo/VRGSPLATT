@@ -217,7 +217,7 @@ function uploadFrame(d) {
   shownData = d; needSort = true;
 }
 
-async function openModel(name, nonce, path) {
+async function openModel(name, nonce, path, headset) {
   const token = ++loadToken;
   hideLibrary();
   let m;
@@ -240,6 +240,8 @@ async function openModel(name, nonce, path) {
   $('#iname').textContent = name;
   const tag = m.static ? (m.format || '3D') : name.startsWith('rig_') ? 'RIG' : '';
   $('#itag').hidden = !tag; $('#itag').textContent = tag;
+  $('#ihs').hidden = !headset; $('#ihs').textContent = headset || '';
+  $('#ihs').style.setProperty('--hc', HS_COLOR[headset] || 'var(--purple)');
   $('#icount').textContent = m.count.toLocaleString();
   $('#iframes').textContent = m.static ? 'STATIC' : m.frames;
   $('#ifps').textContent = m.static ? '—' : m.fps.toFixed(1);
@@ -747,6 +749,9 @@ $('#addfolder').onclick = () => send({ type: 'addFolder' });
 $('#openfile').onclick = () => send({ type: 'openFile' });
 $('#closelib').onclick = () => hideLibrary();
 
+// headset that captured a model (host: "QUEST", "PICO" or "")
+const HS_COLOR = { QUEST: 'var(--cyan)', PICO: 'var(--teal)' };
+const hsTag = (h) => h ? `<span class="tag" style="--c:${HS_COLOR[h] || 'var(--purple)'}" title="Captured with a ${h === 'QUEST' ? 'Meta Quest' : esc(h)} headset">${esc(h)}</span>` : '';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // "sort by": trained (newest model first) or recorded (newest capture first; from the yyyyMMdd_HHmmss in the name)
 let libSort = localStorage.getItem('vrg.libSort') || 'trained';
@@ -771,26 +776,31 @@ function renderLibrary(msg) {
   $('#roots').title = msg.roots.join('\n');
   const list = $('#list');
   if (!library.length) {
-    list.innerHTML = '<div class="empty">NO TRAINED 4D MODELS FOUND<br>ADD YOUR PicoSplat\\datasets FOLDER, OR OPEN / DROP A .PLY SPLAT</div>';
+    list.innerHTML = '<div class="empty">NO TRAINED MODELS FOUND<br>ADD YOUR VRGSplatt\\datasets FOLDER, OR OPEN / DROP A .PLY SPLAT</div>';
     return;
   }
   list.innerHTML = library.map((it, i) => {
     const splat = it.kind === 'splat';
+    const scan = it.kind === 'scan';   // SCAN dataset: its newest export/*.ply (Brush), found in a library folder
     const busy = exporting === it.path;
-    const info = splat
+    const info = scan
+      ? `${esc(it.format)}${it.count ? ` · <b>${it.count.toLocaleString()}</b> SPLATS` : ''} · ${esc(it.file)}${recordedOf(it) ? ` · RECORDED ${recordedOf(it)}` : ''} · TRAINED ${esc(it.trained)}`
+      : splat
       ? `${esc(it.format)}${it.count ? ` · <b>${it.count.toLocaleString()}</b> SPLATS` : ''} · OPENED ${esc(it.trained)}`
       : it.exported
         ? `<b>${it.frames}</b> FRAMES · <b>${it.count.toLocaleString()}</b> SPLATS · <b>${(it.frames / it.fps).toFixed(1)} s</b>${recordedOf(it) ? ` · RECORDED ${recordedOf(it)}` : ''} · TRAINED ${esc(it.trained)}`
         : `NOT EXPORTED YET · TRAINED ${esc(it.trained)}${it.videos ? ` · ${it.videos} VIDEOS` : ''}`;
-    const acts = splat
+    const acts = scan
+      ? '<button class="btn magenta" data-act="open">VIEW</button>'
+      : splat
       ? `<button class="btn icon purple" data-act="forget" title="Remove from this list (the file stays)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
          ${it.exported ? '<button class="btn magenta" data-act="open">VIEW</button>' : ''}`
       : `${busy ? '<button class="btn orange" data-act="cancel">CANCEL</button>'
           : `<button class="btn ${it.exported ? 'purple' : 'orange'}" data-act="export" ${exporting ? 'disabled' : ''}>${it.exported ? 'RE-EXPORT' : 'EXPORT'}</button>`}
          ${it.exported ? '<button class="btn magenta" data-act="open">VIEW</button>' : ''}`;
     return `<div class="item ${it.exported ? 'ready' : ''}" data-i="${i}" title="${esc(it.path)}">
-      <div class="badge">${splat ? '3D' : it.rig ? 'RIG' : '4D'}</div>
-      <div class="meta"><div class="n">${esc(it.name)}</div><div class="d">${info}</div>
+      <div class="badge">${scan ? 'SCAN' : splat ? '3D' : it.rig ? 'RIG' : '4D'}</div>
+      <div class="meta"><div class="n">${esc(it.name)}${hsTag(it.headset)}</div><div class="d">${info}</div>
         <div class="prog" style="display:${busy ? 'block' : 'none'}"><i></i></div><div class="log"></div></div>
       <div class="acts">
         <button class="btn icon purple" data-act="reveal" title="Show in Explorer"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg></button>
@@ -880,7 +890,7 @@ function renderTraining(m) {
   tsessions = m.sessions || []; tbusy = !!m.busy;
   for (const n of [...tsel]) if (!tsessions.some((s) => s.name === n && s.mode === '4d')) tsel.delete(n);
   const hs = m.headsets || [];
-  $('#thead').innerHTML = m.error ? esc(m.error) : 'HEADSETS: ' + ['QUEST', 'PICO'].map((k) => `<b class="${hs.some((h) => h.model === k) ? '' : 'off'}">${k} ${hs.some((h) => h.model === k) ? '●' : '○'}</b>`).join(' &nbsp; ');
+  $('#thead').innerHTML = m.error ? esc(m.error) : 'HEADSETS: ' + [...new Set(['QUEST', 'PICO', ...hs.map((h) => h.model)])].map((k) => `<b class="${hs.some((h) => h.model === k) ? '' : 'off'}">${esc(k)} ${hs.some((h) => h.model === k) ? '●' : '○'}</b>`).join(' &nbsp; ');
   $('#tjcancel').hidden = !tbusy;
   if (tbusy && m.jobName) $('#tjname').textContent = m.jobName.toUpperCase();
   const list = $('#tlist');
@@ -893,7 +903,7 @@ function renderTraining(m) {
     return `<div class="item ${s.exported ? 'ready' : ''}" data-i="${i}" title="${esc(s.path)}">
       <div class="badge">${four ? '4D' : 'SCAN'}</div>
       <div class="meta"><div class="n">${esc(s.name)}${tags}</div>
-        <div class="d"><b>${s.device}</b> · ${d} · <b>${s.images}</b> IMAGES${four ? '' : ' · 3D (BRUSH)'}</div></div>
+        <div class="d"><b>${esc(s.device)}</b> · ${d} · <b>${s.images}</b> IMAGES${four ? '' : ' · 3D (BRUSH)'}</div></div>
       <div class="acts">
         ${four ? `<label class="tick" title="Tick two clips (one per headset) for TRAIN RIG"><input type="checkbox" data-act="sel" ${tsel.has(s.name) ? 'checked' : ''}>RIG</label>` : ''}
         <button class="btn icon purple" data-act="reveal" title="Show in Explorer"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg></button>
@@ -931,7 +941,7 @@ let lastRoots = [];
 function onHost(m) {
   switch (m.type) {
     case 'library': lastRoots = m.roots; renderLibrary(m); break;
-    case 'opened': openModel(m.name, m.nonce, m.path); break;
+    case 'opened': openModel(m.name, m.nonce, m.path, m.headset); break;
     case 'error': toast(m.message); break;
     case 'training': renderTraining(m); break;
     case 'jobStarted':

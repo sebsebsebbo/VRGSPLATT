@@ -1,0 +1,330 @@
+// VRGSPLATT macOS: TRAINING tab. Port of desktop/VRGSplattWindows/Training.cs.
+// Lists captures, detects headsets (adb), pulls captures (the vrgsplatt .NET CLI in desktop/VRGSplatt) and trains SCANs
+// (run-pipeline.ps1 -Train: prepare -> COLMAP -> Brush, via PowerShell 7). 4D clips and two-headset rigs need
+// 4DGaussians + CUDA, so they are trained on the Windows PC. One job at a time.
+import AppKit
+
+final class TrainingState {
+    final class Stage {
+        let key: String; let minutes: Double; var start: Date?; var end: Date?
+        init(_ key: String, _ minutes: Double) { self.key = key; self.minutes = minutes }
+    }
+    var job: Process?
+    var jobName: String?
+    var jobDataset: String?
+    var jobLog: String?
+    var tail: [String] = []
+    var timer: Timer?
+    // progress + time left for the whole job: a list of stages with rough durations (minutes). The script's
+    // "==> ..." lines say which stage is running; training stages use the measured iteration rate from train.log.
+    var plan: [Stage] = []
+    var stageIx = -1
+    var stageLabel = "STARTING"
+    var jobStart = Date()
+    var itDone = 0, itTotal = 0
+    var itPsnr = ""
+    var itRate = 0.0
+    var itLast: (t: Date, done: Int)?
+    static let coarse4D = 3000, fine4D = 14000
+
+    static let stageKeys: [(key: String, pattern: String)] = [
+        ("pull", "Pull"), ("prep", "Prepare dataset"), ("build", "Align|Build 4D|COLMAP"), ("depth", "[Dd]epth"),
+        ("train", "Train"), ("render", "Render"),
+    ]
+    static func plan(_ s: (String, Double)...) -> [Stage] { s.map { Stage($0.0, $0.1) } }
+}
+
+private func matches(_ s: String, _ pattern: String) -> Bool { s.range(of: pattern, options: .regularExpression) != nil }
+private func firstMatch(_ s: String, _ pattern: String) -> [String]? {
+    guard let re = try? NSRegularExpression(pattern: pattern),
+          let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
+    return (0..<m.numberOfRanges).map { m.range(at: $0).location == NSNotFound ? "" : (s as NSString).substring(with: m.range(at: $0)) }
+}
+extension String { var nonEmpty: String? { isEmpty ? nil : self } }
+
+/// Shell-quotes a string for /bin/sh.
+private func sq(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+
+extension MainController {
+    // ------------------------------------------------------------------ locations
+    /// The VRGSplatt tool folder, desktop/VRGSplatt (run-pipeline.ps1 / run-4d.ps1). Looked for above the app, next to the library roots
+    /// (…/VRGSplatt/datasets), in the usual project locations, or set with VRGSPLATT_TOOL_DIR.
+    func toolDir() -> String? {
+        func isToolDir(_ d: String) -> Bool {
+            Library.exists(Library.join(d, "run-pipeline.ps1")) || Library.exists(Library.join(d, "run-4d.ps1"))
+        }
+        var cands: [String] = []
+        if let env = ProcessInfo.processInfo.environment["VRGSPLATT_TOOL_DIR"] { cands.append(env) }
+        var d = Bundle.main.bundlePath
+        while true {
+            cands.append(Library.join(d, "VRGSplatt")); cands.append(d)
+            let p = Library.parent(d); if p == d || p.isEmpty { break }; d = p
+        }
+        for r in Library.roots(settings) {
+            cands.append(Library.parent(r)); cands.append(Library.parent(Library.parent(r)))
+            cands.append(Library.join(r, "desktop", "VRGSplatt"))
+        }
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
+        cands.append(Library.join(docs, "PROJECTS", "PICO GSPLAT", "desktop", "VRGSplatt"))
+        cands.append(Library.join(docs, "VRGSPLATT", "desktop", "VRGSplatt"))
+        cands.append(Library.join(docs, "VRGSPLATT", "VRGSplatt"))
+        return cands.map { ($0 as NSString).standardizingPath }.first(where: isToolDir)
+    }
+
+    func capturesDir(_ tools: String) -> String { (Library.join(tools, "..", "..", "captures") as NSString).standardizingPath }
+
+    static func headsets() -> [(serial: String, model: String)] {
+        guard let adb = Tools.adb(), let text = Tools.capture(adb, ["devices", "-l"]) else { return [] }
+        return text.split(separator: "\n").dropFirst().map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.contains(" device ") }
+            .map { l in
+                let serial = String(l.split(separator: " ", maxSplits: 1)[0])
+                let model = firstMatch(l, "model:(\\S+)")?[1] ?? serial
+                // the maker tells PICO / Quest / other headsets apart (model codes alone don't always)
+                let maker = Tools.capture(adb, ["-s", serial, "shell", "getprop", "ro.product.manufacturer"], timeout: 3)?
+                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                return (serial, Library.deviceLabel("\(maker) \(model)"))
+            }
+    }
+
+    // ------------------------------------------------------------------ the session list
+    func sendTraining() {
+        let tools = toolDir()
+        let busy = training.job?.isRunning == true
+        let jobName = training.jobName
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            guard let tools else {
+                self.post(["type": "training", "sessions": [Any](), "headsets": [Any](),
+                           "error": "VRGSplatt tool folder (desktop/VRGSplatt, with run-pipeline.ps1) not found. Use ADD FOLDER on its datasets folder (desktop/VRGSplatt/datasets)."])
+                return
+            }
+            let caps = self.capturesDir(tools)
+            let datasets = Library.join(tools, "datasets")
+            var sessions: [[String: Any]] = []
+            let fm = FileManager.default
+            let dirs = ((try? fm.contentsOfDirectory(atPath: caps)) ?? []).map { Library.join(caps, $0) }.sorted(by: >)
+            for d in dirs {
+                let sj = Library.join(d, "session.json")
+                guard Library.exists(sj) else { continue }
+                let s = (try? Data(contentsOf: URL(fileURLWithPath: sj))).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                let name = Library.name(d)
+                let dev = Library.deviceLabel(s?["device"] as? String ?? "").nonEmpty ?? "HEADSET"
+                let mode = s?["mode"] as? String ?? "scan"
+                var images = 0
+                if let data = try? Data(contentsOf: URL(fileURLWithPath: Library.join(d, "frames.jsonl"))) {
+                    images = data.split(separator: 0x0A).filter { $0.count > 2 }.count
+                }
+                let ds4 = Library.join(datasets, name + "_4d")
+                let trained4 = Library.isDir(Library.join(ds4, "model", "point_cloud"))
+                let exported = Library.exists(Library.join(ds4, "model", "viewer", "meta.json"))
+                var scanTrained = false
+                let dsScan = Library.join(datasets, name)
+                if mode != "4d", Library.isDir(dsScan), let e = fm.enumerator(atPath: dsScan) {
+                    while let f = e.nextObject() as? String {
+                        let l = f.lowercased()
+                        if l.hasSuffix(".ply") && (l.contains("brush") || l.contains("export")) { scanTrained = true; break }
+                    }
+                }
+                let clap = ((s?["sync"] as? [String: Any])?["clap_unix_ns"] as? NSNumber)?.int64Value ?? 0
+                sessions.append([
+                    "name": name, "path": d, "device": dev, "mode": mode, "images": images,
+                    "depth": Library.exists(Library.join(d, "depth", "depth.jsonl")),
+                    "clap": clap != 0,
+                    // a trained SCAN is in the library too (its export/*.ply), so it gets VIEW like an exported 4D clip
+                    "trained": mode == "4d" ? trained4 : scanTrained,
+                    "exported": mode == "4d" ? exported : Library.scanSplat(dsScan) != nil,
+                    "dataset": mode == "4d" ? ds4 : dsScan,
+                ])
+            }
+            let hs = Self.headsets().map { ["serial": $0.serial, "model": $0.model] }
+            var msg: [String: Any] = ["type": "training", "sessions": sessions, "headsets": hs, "captures": caps, "busy": busy]
+            if let jobName { msg["jobName"] = jobName }
+            self.post(msg)
+        }
+    }
+
+    // ------------------------------------------------------------------ page messages
+    func onTrainingMessage(_ type: String, _ m: [String: Any]) {
+        let tools = toolDir()
+        switch type {
+        case "trainingScan": sendTraining()
+        case "jobCancel": if let j = training.job, j.isRunning { Tools.killTree(j.processIdentifier) }
+        case "pull":
+            guard let tools else { error("VRGSplatt tool folder (desktop/VRGSplatt) not found."); break }
+            guard let adb = Tools.adb() else { error("adb not found. Install it with: brew install --cask android-platform-tools"); break }
+            guard let dotnet = Tools.dotnet() else { error("The .NET SDK (dotnet) was not found. Install it with: brew install --cask dotnet-sdk"); break }
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                let hs = Self.headsets()
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    if hs.isEmpty { self.error("No headset found. Plug it in, wake it and allow USB debugging."); return }
+                    // one shell line: pull from every connected headset (--device picks each one)
+                    let out = sq(self.capturesDir(tools))
+                    let cmds = hs.map { h in
+                        "\(sq(dotnet)) run -c Release -- pull --out \(out)\(h.model == "QUEST" ? " --quest" : "") --device \(sq(h.serial))"
+                    }
+                    self.startJob(name: "Pull from " + hs.map(\.model).joined(separator: " + "), dataset: nil,
+                                  exe: "/bin/sh", args: ["-c", cmds.joined(separator: "; ")], env: ["ADB_PATH": adb],
+                                  stages: TrainingState.plan(("pull", 3 * Double(hs.count))))
+                }
+            }
+        case "train4d", "trainRig":
+            error("Train 4D clips and rigs on the Windows PC (4DGaussians needs an NVIDIA GPU). Copy the dataset here afterwards to watch it.")
+        case "trainScan":
+            guard let tools, let s = m["session"] as? String else { break }
+            var missing: [String] = []
+            let pwsh = Tools.pwsh(), colmap = Tools.colmap(), brush = Tools.brush()
+            if pwsh == nil { missing.append("PowerShell (brew install powershell)") }
+            if Tools.dotnet() == nil { missing.append("the .NET SDK (brew install --cask dotnet-sdk)") }
+            if colmap == nil { missing.append("COLMAP (brew install colmap)") }
+            if brush == nil { missing.append("Brush (the macOS build, or set BRUSH_PATH)") }
+            if !missing.isEmpty { error("SCAN training needs " + missing.joined(separator: ", ") + "."); break }
+            startJob(name: "SCAN \(s)", dataset: nil, exe: pwsh!,
+                     args: ["-NoProfile", "-File", Library.join(tools, "run-pipeline.ps1"), s, "-SkipPull", "-Train"],
+                     env: ["COLMAP_PATH": colmap!, "BRUSH_PATH": brush!],
+                     stages: TrainingState.plan(("prep", 3), ("build", 8), ("train", 30)))
+        case "revealCaptures":
+            if let tools {
+                let caps = capturesDir(tools)
+                try? FileManager.default.createDirectory(atPath: caps, withIntermediateDirectories: true)
+                NSWorkspace.shared.open(URL(fileURLWithPath: caps, isDirectory: true))
+            }
+        default: break
+        }
+    }
+
+    // ------------------------------------------------------------------ running a job
+    func startJob(name: String, dataset: String?, exe: String, args: [String], env: [String: String], stages: [TrainingState.Stage]) {
+        let t = training
+        if let j = t.job, j.isRunning { error("A training job is already running."); return }
+        guard let tools = toolDir() else { error("VRGSplatt tool folder (desktop/VRGSplatt) not found."); return }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: exe)
+        p.arguments = args
+        p.currentDirectoryURL = URL(fileURLWithPath: tools, isDirectory: true)
+        p.environment = Tools.childEnvironment(env.merging(["PYTHONUTF8": "1", "NO_COLOR": "1"]) { a, _ in a })
+        p.standardInput = FileHandle.nullDevice
+        let out = Pipe(), err = Pipe()
+        p.standardOutput = out
+        p.standardError = err
+
+        t.jobName = name; t.jobDataset = dataset
+        t.jobLog = dataset.map { Library.join($0, "train.log") }
+        t.tail.removeAll()
+        t.plan = stages.isEmpty ? TrainingState.plan(("run", 5)) : stages
+        t.stageIx = 0; t.plan[0].start = Date(); t.stageLabel = "STARTING"
+        t.jobStart = Date(); t.itDone = 0; t.itTotal = 0; t.itPsnr = ""; t.itRate = 0; t.itLast = nil
+
+        let group = DispatchGroup()
+        let onLine: (String) -> Void = { [weak self] raw in
+            let s = raw.replacingOccurrences(of: "\u{1b}\\[[0-9;]*m", with: "", options: .regularExpression)
+                .replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression)
+            if s.trimmingCharacters(in: .whitespaces).isEmpty { return }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.training.tail.append(s); if self.training.tail.count > 200 { self.training.tail.removeFirst() }
+                self.onStageLine(s.trimmingCharacters(in: .whitespaces))
+                self.post(["type": "jobLine", "line": s])
+            }
+        }
+        group.enter(); readLines(out, line: onLine, end: { group.leave() })
+        group.enter(); readLines(err, line: onLine, end: { group.leave() })
+        group.enter()
+        p.terminationHandler = { _ in group.leave() }
+        let started = Date()
+        do { try p.run() } catch {
+            self.error("Could not start \(Library.name(exe)): \(error.localizedDescription)")
+            t.jobName = nil
+            return
+        }
+        t.job = p
+        group.notify(queue: .main) { [weak self] in
+            guard let self else { return }
+            self.training.timer?.invalidate(); self.training.timer = nil
+            let code = p.terminationStatus
+            let ok = code == 0 && p.terminationReason == .exit
+            let mins = Int((Date().timeIntervalSince(started) / 60).rounded())
+            self.post(["type": "jobDone", "name": name, "ok": ok,
+                       "message": ok ? "\(name) finished in \(mins) min" : "\(name) failed (exit \(code)) - see the log"])
+            self.training.job = nil
+            self.sendTraining(); self.sendLibrary()
+        }
+        // training progress comes from train.log (the scripts draw it with carriage returns)
+        t.timer?.invalidate()
+        t.timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.pollJobProgress() }
+        post(["type": "jobStarted", "name": name])
+    }
+
+    private func onStageLine(_ line: String) {
+        let t = training
+        guard let mm = firstMatch(line, "^==>\\s*(.+)$") else { return }
+        let text = mm[1].trimmingCharacters(in: .whitespaces)
+        guard let key = TrainingState.stageKeys.first(where: { matches(text, $0.pattern) })?.key else { return }
+        let from = max(t.stageIx, 0)
+        guard from < t.plan.count, let ix = t.plan[from...].firstIndex(where: { $0.key == key }) else { return }
+        let now = Date()
+        for i in from..<ix { if t.plan[i].start == nil { t.plan[i].start = now }; if t.plan[i].end == nil { t.plan[i].end = now } }   // skipped stages
+        if t.plan[ix].start == nil { t.plan[ix].start = now }
+        t.stageIx = ix
+        t.stageLabel = text.replacingOccurrences(of: "\\s*\\(.*$", with: "", options: .regularExpression).uppercased()
+    }
+
+    private func pollJobProgress() {
+        readIterations()
+        post(progressMessage())
+    }
+
+    private func progressMessage() -> [String: Any] {
+        let t = training
+        let now = Date()
+        let elapsed = now.timeIntervalSince(t.jobStart)
+        var left = 0.0
+        var detail = ""
+        for (i, s) in t.plan.enumerated() {
+            var est = s.minutes * 60
+            if s.key == "train" && t.itRate > 0 { est = Double(TrainingState.coarse4D + TrainingState.fine4D) / t.itRate + 60 }   // measured
+            if s.end != nil { continue }
+            if i == t.stageIx, let st = s.start {
+                let inStage = now.timeIntervalSince(st)
+                if s.key == "train" && t.itDone > 0 && t.itRate > 0 { left += Double(t.itTotal - t.itDone) / t.itRate }
+                else { left += max(est - inStage, min(60, est * 0.1)) }   // overdue: "about a minute"
+            } else if i > t.stageIx { left += est }
+        }
+        let inTrain = t.stageIx >= 0 && t.stageIx < t.plan.count && t.plan[t.stageIx].key == "train"
+        if t.itTotal > 0 && inTrain {
+            let nf = NumberFormatter(); nf.numberStyle = .decimal; nf.locale = Locale(identifier: "en_US")
+            detail = "ITERATION \(nf.string(from: t.itDone as NSNumber)!) / \(nf.string(from: t.itTotal as NSNumber)!)"
+                + (t.itPsnr.isEmpty ? "" : "  ·  PSNR \(t.itPsnr)")
+        } else if inTrain { detail = "LOADING IMAGES INTO MEMORY" }
+        let pct = elapsed + left > 0 ? elapsed / (elapsed + left) : 0
+        return ["type": "jobProgress", "pct": min(max(pct, 0), 0.99), "elapsed": elapsed, "left": left, "stage": t.stageLabel,
+                "detail": detail, "step": max(t.stageIx, 0) + 1, "steps": t.plan.count]
+    }
+
+    private func readIterations() {
+        let t = training
+        guard let log = t.jobLog, let mt = Library.mtime(log), mt >= t.jobStart else { return }   // old log from a previous run
+        guard t.stageIx >= 0, t.stageIx < t.plan.count, t.plan[t.stageIx].key == "train" else { return }
+        guard let fh = FileHandle(forReadingAtPath: log) else { return }
+        defer { try? fh.close() }
+        let size = (try? fh.seekToEnd()) ?? 0
+        try? fh.seek(toOffset: size > 4000 ? size - 4000 : 0)
+        let tail = String(decoding: (try? fh.readToEnd()) ?? Data(), as: UTF8.self)
+        guard let re = try? NSRegularExpression(pattern: "(\\d+)/(\\d+) \\[[^\\]]*\\](?:[^\\r\\n]*psnr=([\\d.]+))?"),
+              let m = re.matches(in: tail, range: NSRange(tail.startIndex..., in: tail)).last else { return }
+        let ns = tail as NSString
+        guard var d = Int(ns.substring(with: m.range(at: 1))), var total = Int(ns.substring(with: m.range(at: 2))) else { return }
+        // 4DGaussians: a coarse pass (3000) then the fine pass (14000) -> one count over both
+        if total == TrainingState.fine4D { d += TrainingState.coarse4D; total = TrainingState.coarse4D + TrainingState.fine4D }
+        else if total == TrainingState.coarse4D { total = TrainingState.coarse4D + TrainingState.fine4D }
+        if m.range(at: 3).location != NSNotFound { t.itPsnr = ns.substring(with: m.range(at: 3)) }
+        let now = Date()
+        if let last = t.itLast, d > last.done {
+            let r = Double(d - last.done) / max(now.timeIntervalSince(last.t), 0.5)
+            t.itRate = t.itRate == 0 ? r : t.itRate * 0.85 + r * 0.15
+        }
+        if t.itLast == nil || d != t.itLast!.done { t.itLast = (now, d) }
+        t.itDone = d; t.itTotal = total
+    }
+}
