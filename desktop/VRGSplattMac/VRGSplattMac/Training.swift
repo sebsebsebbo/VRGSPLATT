@@ -15,6 +15,8 @@ final class TrainingState {
     var jobLog: String?
     var tail: [String] = []
     var timer: Timer?
+    var wifi: WifiTransfer?                // a Wi-Fi copy in progress (TRAINING › WI-FI)
+    var wifiTask: Task<Void, Never>?
     // progress + time left for the whole job: a list of stages with rough durations (minutes). The script's
     // "==> ..." lines say which stage is running; training stages use the measured iteration rate from train.log.
     var plan: [Stage] = []
@@ -90,7 +92,7 @@ extension MainController {
     // ------------------------------------------------------------------ the session list
     func sendTraining() {
         let tools = toolDir()
-        let busy = training.job?.isRunning == true
+        let busy = isBusy
         let jobName = training.jobName
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else { return }
@@ -149,8 +151,15 @@ extension MainController {
         let tools = toolDir()
         switch type {
         case "trainingScan": sendTraining()
-        case "jobCancel": if let j = training.job, j.isRunning { Tools.killTree(j.processIdentifier) }
+        case "jobCancel":
+            if let j = training.job, j.isRunning { Tools.killTree(j.processIdentifier) }
+            training.wifi?.cancel(); training.wifiTask?.cancel()
+        case "wifiFind": wifiFind(m["address"] as? String)
+        case "wifiPull":
+            guard let host = m["host"] as? String, let code = m["code"] as? String else { break }
+            wifiPull(host: host, port: (m["port"] as? NSNumber)?.intValue ?? WifiLink.httpPort, code: code, name: m["name"] as? String ?? "HEADSET")
         case "pull":
+            if isBusy { error("A job is already running."); break }
             guard let tools else { error("VRGSplatt tool folder (desktop/VRGSplatt) not found."); break }
             guard let adb = Tools.adb() else { error("adb not found. Install it with: brew install --cask android-platform-tools"); break }
             guard let dotnet = Tools.dotnet() else { error("The .NET SDK (dotnet) was not found. Install it with: brew install --cask dotnet-sdk"); break }
@@ -172,6 +181,7 @@ extension MainController {
         case "train4d", "trainRig":
             error("Train 4D clips and rigs on the Windows PC (4DGaussians needs an NVIDIA GPU). Copy the dataset here afterwards to watch it.")
         case "trainScan":
+            if isBusy { error("A job is already running."); break }
             guard let tools, let s = m["session"] as? String else { break }
             var missing: [String] = []
             let pwsh = Tools.pwsh(), colmap = Tools.colmap(), brush = Tools.brush()
@@ -197,7 +207,7 @@ extension MainController {
     // ------------------------------------------------------------------ running a job
     func startJob(name: String, dataset: String?, exe: String, args: [String], env: [String: String], stages: [TrainingState.Stage]) {
         let t = training
-        if let j = t.job, j.isRunning { error("A training job is already running."); return }
+        if isBusy { error("A job is already running."); return }
         guard let tools = toolDir() else { error("VRGSplatt tool folder (desktop/VRGSplatt) not found."); return }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: exe)
@@ -328,3 +338,64 @@ extension MainController {
         t.itDone = d; t.itTotal = total
     }
 }
+
+// ------------------------------------------------------------------ TRAINING › WI-FI (Windows 1.1.0, WifiLink.cs)
+extension MainController {
+    /// A training job or a Wi-Fi copy is running.
+    var isBusy: Bool { training.job?.isRunning == true || training.wifi != nil }
+
+    func wifiFind(_ address: String?) {
+        let typed = address?.trimmingCharacters(in: .whitespaces) ?? ""
+        Task { [weak self] in   // on the main actor; the blocking broadcast runs detached
+            var msg: [String: Any] = ["type": "wifiFound", "typed": !typed.isEmpty]
+            do {
+                let found = typed.isEmpty ? await Task.detached(priority: .userInitiated) { WifiLink.discover() }.value
+                                          : try await WifiLink.hello(typed)
+                msg["headsets"] = found.map(\.json)
+                if found.isEmpty && typed.isEmpty {
+                    msg["error"] = "No headset answered on this network. If macOS asked whether VRGSPLATT may find devices on your local network, " +
+                        "allow it (System Settings › Privacy & Security › Local Network)."
+                }
+            } catch {
+                msg["headsets"] = [Any]()
+                msg["error"] = error.localizedDescription
+            }
+            self?.post(msg)
+        }
+    }
+
+    func wifiPull(host: String, port: Int, code: String, name: String) {
+        if isBusy { error("A job is already running."); return }
+        guard let tools = toolDir() else { error("VRGSplatt tool folder (desktop/VRGSplatt) not found."); return }
+        let caps = capturesDir(tools)
+        try? FileManager.default.createDirectory(atPath: caps, withIntermediateDirectories: true)
+        let transfer = WifiTransfer(host: host, port: port, code: code, name: name, captures: caps)
+        let title = "Wi-Fi from \(name)"
+        let started = Date()
+        training.wifi = transfer
+        training.jobName = title
+        post(["type": "jobStarted", "name": title])
+
+        training.timer?.invalidate()
+        training.timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            let p = transfer.progress()
+            let el = Date().timeIntervalSince(started), d = Double(p.done)
+            let rate = el > 1 ? d / el : 0, left = rate > 0 ? (Double(p.total) - d) / rate : 0
+            self?.post(["type": "jobProgress", "pct": p.total > 0 ? min(max(d / Double(p.total), 0), 0.99) : 0, "elapsed": el, "left": max(left, 0),
+                        "stage": p.stage,
+                        "detail": p.total > 0 ? "\(WifiLink.fmtSize(p.done)) OF \(WifiLink.fmtSize(p.total))  ·  \(WifiLink.fmtSize(Int64(rate)))/S" : "",
+                        "step": max(p.step, 1), "steps": p.steps])
+        }
+        training.wifiTask = Task { [weak self] in
+            let r = await transfer.run { line in self?.post(["type": "jobLine", "line": line]) }
+            await MainActor.run {
+                guard let self else { return }
+                self.training.timer?.invalidate(); self.training.timer = nil
+                self.training.wifi = nil; self.training.wifiTask = nil; self.training.jobName = nil
+                self.post(["type": "jobDone", "name": title, "ok": r.ok, "message": r.message])
+                self.sendTraining()
+            }
+        }
+    }
+}
+

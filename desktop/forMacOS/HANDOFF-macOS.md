@@ -9,8 +9,8 @@ where a Mac physically can't (no CUDA).
 | Windows version | date | git tag | Mac status |
 |---|---|---|---|
 | 1.0-pre | 2026-12-01 | `windows-v1.0-pre` | ✔ ported (`desktop/VRGSplattMac/` in that commit) |
-| 1.0.0 | 2026-12-05 | (in the `windows-v1.1.0` commit) | ☐ to do: delta §1–3 |
-| **1.1.0** | **2026-12-09** | `windows-v1.1.0` | ☐ to do: delta §4 |
+| 1.0.0 | 2026-12-05 | (in the `windows-v1.1.0` commit) | ✔ Mac 1.1.0 (2026-12-10): §1–3 arrive with the shared `web/`; checked |
+| **1.1.0** | **2026-12-09** | `windows-v1.1.0` | ✔ Mac 1.1.0 (2026-12-10): `WifiLink.swift`, prompt() dialog, Local Network text; tested against a stand-in headset, not yet a real Quest |
 
 **Current target: Windows 1.1.0 (2026-12-09).** The Windows version lives in `<Version>` /
 `<InformationalVersion>` in `VRGSplattWindows/VRGSplattWindows.csproj`. When the Mac catches

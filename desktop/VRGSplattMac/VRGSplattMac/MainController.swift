@@ -134,6 +134,7 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
         videoLock.lock(); let v = video; videoLock.unlock()
         if let v, v.isRunning { Tools.killTree(v.processIdentifier) }
         if let j = training.job, j.isRunning { Tools.killTree(j.processIdentifier) }
+        training.wifi?.cancel(); training.wifiTask?.cancel()
         server.stop()
     }
 
@@ -190,7 +191,7 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
 
     private func onMessage(_ type: String, _ m: [String: Any]) {
         let path = m["path"] as? String
-        if ["trainingScan", "jobCancel", "pull", "train4d", "trainRig", "trainScan", "revealCaptures"].contains(type) {
+        if ["trainingScan", "jobCancel", "pull", "train4d", "trainRig", "trainScan", "revealCaptures", "wifiFind", "wifiPull"].contains(type) {
             onTrainingMessage(type, m); return
         }
         switch type {
@@ -508,6 +509,28 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
                  completionHandler: @escaping () -> Void) {
         let a = NSAlert(); a.messageText = "VRGSPLATT"; a.informativeText = message
         a.beginSheetModal(for: window) { _ in completionHandler() }
+    }
+
+    /// The page's prompt(): TRAINING › WI-FI asks for the headset address, which headset and the 4-digit code with it.
+    /// WKWebView returns null for prompt() unless the app shows the dialog itself.
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        let a = NSAlert()
+        a.messageText = "VRGSPLATT"
+        a.informativeText = prompt
+        a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+        let field = NSTextField(string: defaultText ?? "")
+        field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
+        a.accessoryView = field
+        a.window.initialFirstResponder = field
+        a.beginSheetModal(for: window) { completionHandler($0 == .alertFirstButtonReturn ? field.stringValue : nil) }
+    }
+
+    /// Links that open a new window (target=_blank, window.open) go to the default browser.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction,
+                 windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url, ["http", "https", "mailto"].contains(url.scheme ?? "") { NSWorkspace.shared.open(url) }
+        return nil
     }
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,

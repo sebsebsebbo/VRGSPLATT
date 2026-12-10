@@ -32,6 +32,8 @@
 	<string>© 2026 Sebastian Gonzalez Agero. All rights reserved.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>VRGSPLATT finds your headset on this Wi-Fi to copy captures.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

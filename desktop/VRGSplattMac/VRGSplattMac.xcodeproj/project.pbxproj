@@ -14,6 +14,7 @@
 		2839C17E54F2AD3CBB4035E0 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81918F308F574AECF1EF051 /* AppDelegate.swift */; };
 		40FA1CAF38BE2E2595AD067A /* HTTPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E256FC77BC37FA72B555B14D /* HTTPServer.swift */; };
 		4959D7938CEC609B6C3AFF64 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2729BA9A69B79ABA644EA232 /* main.swift */; };
+		9236C645168D12125AF65D2D /* WifiLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30D52C756CD8AA8051F60309 /* WifiLink.swift */; };
 		A9D2F661F0AB88C9FAA7A33D /* macos.js in Resources */ = {isa = PBXBuildFile; fileRef = BAC516875AE25989C24B5953 /* macos.js */; };
 		AF154C54690C4DA183A0C013 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19739676337194D646B3CEF7 /* Library.swift */; };
 		B2C8D6FB92FCC546960F437F /* SplatLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848AFCBFE8252EC28C2BEDBB /* SplatLoader.swift */; };
@@ -26,6 +27,7 @@
 		19739676337194D646B3CEF7 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		26E920BFC034ACCACA5745EA /* bridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = bridge.js; sourceTree = "<group>"; };
 		2729BA9A69B79ABA644EA232 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		30D52C756CD8AA8051F60309 /* WifiLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WifiLink.swift; sourceTree = "<group>"; };
 		5226D1B5912B83FA05B14EEA /* MainController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainController.swift; sourceTree = "<group>"; };
 		64F8BD18F457451AB534DE7E /* Training.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Training.swift; sourceTree = "<group>"; };
 		827CB8E3F2293735A373D873 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -74,6 +76,7 @@
 				CA9D6F98C590C9DB1E35311C /* Tools.swift */,
 				64F8BD18F457451AB534DE7E /* Training.swift */,
 				ACE23E4AA8B1715B00D880DE /* VRGSplattMac.entitlements */,
+				30D52C756CD8AA8051F60309 /* WifiLink.swift */,
 				7D121029EBD2201E20504C1A /* Scripts */,
 			);
 			path = VRGSplattMac;
@@ -187,6 +190,7 @@
 				B2C8D6FB92FCC546960F437F /* SplatLoader.swift in Sources */,
 				BC2E0C14956B0661B0854241 /* Tools.swift in Sources */,
 				2163551A62EF8093A3EEA436 /* Training.swift in Sources */,
+				9236C645168D12125AF65D2D /* WifiLink.swift in Sources */,
 				4959D7938CEC609B6C3AFF64 /* main.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -241,7 +245,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -352,7 +356,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
