@@ -62,7 +62,9 @@ Settings: `~/Library/Application Support/VRGSPLATT/settings.json` (`Roots`, `Las
   - **WI-FI** (Windows 1.1.0, `WifiLink.swift`): copies captures from a headset showing SEND TO COMPUTER over the
     local network, with no cable, adb or developer mode: UDP discovery on port 47861 (or a typed address), the
     headset's 4-digit code, then each new capture as a tar stream over HTTP (port 47860), written to
-    `<captures>/<name>.part` and renamed when complete. The first search asks for **Local Network** access
+    `<captures>/<name>.part` and renamed when complete. WI-FI and the capture list don't need the tool folder:
+    `<captures>` is `<repo>/captures` (next to the tool folder, or in the repository the app sits in), else
+    `~/Documents/VRGSPLATT/captures`. The first search asks for **Local Network** access
     (System Settings › Privacy & Security › Local Network); without it only a typed address can work, and
     replies from the headset are blocked.
 

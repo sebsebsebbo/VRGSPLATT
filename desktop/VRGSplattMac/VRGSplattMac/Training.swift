@@ -75,6 +75,22 @@ extension MainController {
 
     func capturesDir(_ tools: String) -> String { (Library.join(tools, "..", "..", "captures") as NSString).standardizingPath }
 
+    /// Where captures live. Only PULL and SCAN training need the tool folder, so listing captures and WI-FI work without
+    /// it: <repo>/captures next to the tool folder when it is there, else in the repository the app sits in (found by
+    /// walking up to a folder with desktop/VRGSplattMac or desktop/VRGSplattWindows), else ~/Documents/VRGSPLATT/captures.
+    func capturesFolder(tools: String? = nil) -> String {
+        if let t = tools ?? toolDir() { return capturesDir(t) }
+        var d = Bundle.main.bundlePath
+        while true {
+            let p = Library.parent(d); if p == d || p.isEmpty { break }; d = p
+            if Library.isDir(Library.join(d, "desktop", "VRGSplattMac")) || Library.isDir(Library.join(d, "desktop", "VRGSplattWindows")) {
+                return Library.join(d, "captures")
+            }
+        }
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
+        return Library.join(docs, "VRGSPLATT", "captures")
+    }
+
     static func headsets() -> [(serial: String, model: String)] {
         guard let adb = Tools.adb(), let text = Tools.capture(adb, ["devices", "-l"]) else { return [] }
         return text.split(separator: "\n").dropFirst().map { $0.trimmingCharacters(in: .whitespaces) }
@@ -92,17 +108,12 @@ extension MainController {
     // ------------------------------------------------------------------ the session list
     func sendTraining() {
         let tools = toolDir()
+        let caps = capturesFolder(tools: tools)
         let busy = isBusy
         let jobName = training.jobName
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else { return }
-            guard let tools else {
-                self.post(["type": "training", "sessions": [Any](), "headsets": [Any](),
-                           "error": "VRGSplatt tool folder (desktop/VRGSplatt, with run-pipeline.ps1) not found. Use ADD FOLDER on its datasets folder (desktop/VRGSplatt/datasets)."])
-                return
-            }
-            let caps = self.capturesDir(tools)
-            let datasets = Library.join(tools, "datasets")
+            let datasets = Library.join(tools ?? Library.join(Library.parent(caps), "desktop", "VRGSplatt"), "datasets")
             var sessions: [[String: Any]] = []
             let fm = FileManager.default
             let dirs = ((try? fm.contentsOfDirectory(atPath: caps)) ?? []).map { Library.join(caps, $0) }.sorted(by: >)
@@ -160,7 +171,7 @@ extension MainController {
             wifiPull(host: host, port: (m["port"] as? NSNumber)?.intValue ?? WifiLink.httpPort, code: code, name: m["name"] as? String ?? "HEADSET")
         case "pull":
             if isBusy { error("A job is already running."); break }
-            guard let tools else { error("VRGSplatt tool folder (desktop/VRGSplatt) not found."); break }
+            guard let tools else { error("PULL FROM HEADSETS needs the VRGSplatt tool folder (desktop/VRGSplatt) from the Windows PC: copy it to the same place on this Mac. WI-FI works without it."); break }
             guard let adb = Tools.adb() else { error("adb not found. Install it with: brew install --cask android-platform-tools"); break }
             guard let dotnet = Tools.dotnet() else { error("The .NET SDK (dotnet) was not found. Install it with: brew install --cask dotnet-sdk"); break }
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -182,7 +193,8 @@ extension MainController {
             error("Train 4D clips and rigs on the Windows PC (4DGaussians needs an NVIDIA GPU). Copy the dataset here afterwards to watch it.")
         case "trainScan":
             if isBusy { error("A job is already running."); break }
-            guard let tools, let s = m["session"] as? String else { break }
+            guard let s = m["session"] as? String else { break }
+            guard let tools else { error("SCAN training needs the VRGSplatt tool folder (desktop/VRGSplatt) from the Windows PC: copy it to the same place on this Mac."); break }
             var missing: [String] = []
             let pwsh = Tools.pwsh(), colmap = Tools.colmap(), brush = Tools.brush()
             if pwsh == nil { missing.append("PowerShell (brew install powershell)") }
@@ -195,11 +207,9 @@ extension MainController {
                      env: ["COLMAP_PATH": colmap!, "BRUSH_PATH": brush!],
                      stages: TrainingState.plan(("prep", 3), ("build", 8), ("train", 30)))
         case "revealCaptures":
-            if let tools {
-                let caps = capturesDir(tools)
-                try? FileManager.default.createDirectory(atPath: caps, withIntermediateDirectories: true)
-                NSWorkspace.shared.open(URL(fileURLWithPath: caps, isDirectory: true))
-            }
+            let caps = capturesFolder(tools: tools)
+            try? FileManager.default.createDirectory(atPath: caps, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(URL(fileURLWithPath: caps, isDirectory: true))
         default: break
         }
     }
@@ -366,8 +376,7 @@ extension MainController {
 
     func wifiPull(host: String, port: Int, code: String, name: String) {
         if isBusy { error("A job is already running."); return }
-        guard let tools = toolDir() else { error("VRGSplatt tool folder (desktop/VRGSplatt) not found."); return }
-        let caps = capturesDir(tools)
+        let caps = capturesFolder()   // WI-FI only copies files: no tool folder needed
         try? FileManager.default.createDirectory(atPath: caps, withIntermediateDirectories: true)
         let transfer = WifiTransfer(host: host, port: port, code: code, name: name, captures: caps)
         let title = "Wi-Fi from \(name)"
