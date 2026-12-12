@@ -14,22 +14,27 @@
 		2839C17E54F2AD3CBB4035E0 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81918F308F574AECF1EF051 /* AppDelegate.swift */; };
 		40FA1CAF38BE2E2595AD067A /* HTTPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E256FC77BC37FA72B555B14D /* HTTPServer.swift */; };
 		4959D7938CEC609B6C3AFF64 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2729BA9A69B79ABA644EA232 /* main.swift */; };
+		55EEC6EBD6BCC61CFD49930F /* VideoWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ADA60B62CEDAC19170C7278 /* VideoWriter.swift */; };
 		9236C645168D12125AF65D2D /* WifiLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30D52C756CD8AA8051F60309 /* WifiLink.swift */; };
 		A9D2F661F0AB88C9FAA7A33D /* macos.js in Resources */ = {isa = PBXBuildFile; fileRef = BAC516875AE25989C24B5953 /* macos.js */; };
 		AF154C54690C4DA183A0C013 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19739676337194D646B3CEF7 /* Library.swift */; };
 		B2C8D6FB92FCC546960F437F /* SplatLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848AFCBFE8252EC28C2BEDBB /* SplatLoader.swift */; };
+		B384D71115ECF1535B5B4D72 /* scan-train.sh in Resources */ = {isa = PBXBuildFile; fileRef = 74189F8B37364EC9832C1712 /* scan-train.sh */; };
 		BC2E0C14956B0661B0854241 /* Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA9D6F98C590C9DB1E35311C /* Tools.swift */; };
 		D85272535C00EE846B04CE70 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DF07A1F699EA4485761ABBCE /* Assets.xcassets */; };
 		DA89C678ED0F4FCA25B1D5CA /* MainController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5226D1B5912B83FA05B14EEA /* MainController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		1023B164A61DD27C3425CA4B /* Helper.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Helper.entitlements; sourceTree = "<group>"; };
 		19739676337194D646B3CEF7 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		26E920BFC034ACCACA5745EA /* bridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = bridge.js; sourceTree = "<group>"; };
 		2729BA9A69B79ABA644EA232 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		30D52C756CD8AA8051F60309 /* WifiLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WifiLink.swift; sourceTree = "<group>"; };
 		5226D1B5912B83FA05B14EEA /* MainController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainController.swift; sourceTree = "<group>"; };
 		64F8BD18F457451AB534DE7E /* Training.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Training.swift; sourceTree = "<group>"; };
+		74189F8B37364EC9832C1712 /* scan-train.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "scan-train.sh"; sourceTree = "<group>"; };
+		7ADA60B62CEDAC19170C7278 /* VideoWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoWriter.swift; sourceTree = "<group>"; };
 		827CB8E3F2293735A373D873 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		848AFCBFE8252EC28C2BEDBB /* SplatLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplatLoader.swift; sourceTree = "<group>"; };
 		ACE23E4AA8B1715B00D880DE /* VRGSplattMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VRGSplattMac.entitlements; sourceTree = "<group>"; };
@@ -67,6 +72,7 @@
 				C81918F308F574AECF1EF051 /* AppDelegate.swift */,
 				DF07A1F699EA4485761ABBCE /* Assets.xcassets */,
 				F57F1DA400C0AB45B9B66A39 /* DebugHooks.swift */,
+				1023B164A61DD27C3425CA4B /* Helper.entitlements */,
 				E256FC77BC37FA72B555B14D /* HTTPServer.swift */,
 				827CB8E3F2293735A373D873 /* Info.plist */,
 				19739676337194D646B3CEF7 /* Library.swift */,
@@ -75,6 +81,7 @@
 				848AFCBFE8252EC28C2BEDBB /* SplatLoader.swift */,
 				CA9D6F98C590C9DB1E35311C /* Tools.swift */,
 				64F8BD18F457451AB534DE7E /* Training.swift */,
+				7ADA60B62CEDAC19170C7278 /* VideoWriter.swift */,
 				ACE23E4AA8B1715B00D880DE /* VRGSplattMac.entitlements */,
 				30D52C756CD8AA8051F60309 /* WifiLink.swift */,
 				7D121029EBD2201E20504C1A /* Scripts */,
@@ -104,6 +111,7 @@
 			children = (
 				26E920BFC034ACCACA5745EA /* bridge.js */,
 				BAC516875AE25989C24B5953 /* macos.js */,
+				74189F8B37364EC9832C1712 /* scan-train.sh */,
 			);
 			path = Scripts;
 			sourceTree = "<group>";
@@ -117,6 +125,7 @@
 			buildPhases = (
 				191EF64DDE2FEE8F5C7FB3C4 /* Sources */,
 				A925C46357591E8D18006D8B /* Resources */,
+				D00053514CDA26A3901AC161 /* Bundle vrgsplatt and Brush */,
 			);
 			buildRules = (
 			);
@@ -171,11 +180,35 @@
 				D85272535C00EE846B04CE70 /* Assets.xcassets in Resources */,
 				189D8E94C7F59A317A32BFF7 /* bridge.js in Resources */,
 				A9D2F661F0AB88C9FAA7A33D /* macos.js in Resources */,
+				B384D71115ECF1535B5B4D72 /* scan-train.sh in Resources */,
 				0F7BBAF21EDEF589F524E298 /* web in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		D00053514CDA26A3901AC161 /* Bundle vrgsplatt and Brush */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Bundle vrgsplatt and Brush";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/bundle-tools.sh\"";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		191EF64DDE2FEE8F5C7FB3C4 /* Sources */ = {
@@ -190,6 +223,7 @@
 				B2C8D6FB92FCC546960F437F /* SplatLoader.swift in Sources */,
 				BC2E0C14956B0661B0854241 /* Tools.swift in Sources */,
 				2163551A62EF8093A3EEA436 /* Training.swift in Sources */,
+				55EEC6EBD6BCC61CFD49930F /* VideoWriter.swift in Sources */,
 				9236C645168D12125AF65D2D /* WifiLink.swift in Sources */,
 				4959D7938CEC609B6C3AFF64 /* main.swift in Sources */,
 			);
@@ -267,7 +301,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = VRGSplattMac/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -290,7 +324,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = VRGSplattMac/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

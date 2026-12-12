@@ -49,16 +49,17 @@ Settings: `~/Library/Application Support/VRGSPLATT/settings.json` (`Roots`, `Las
   disabled with a tooltip. Train and export on the Windows PC, then copy the `viewer/` folders over.
 - **Keys:** ⌘ works wherever the page says Ctrl (⌘+←/→ jump keyframes). Fullscreen: ⌃⌘F, the green button,
   or the page's button; Esc leaves it.
-- **MP4 export** needs ffmpeg (`brew install ffmpeg`). It looks in `/opt/homebrew/bin`, `/usr/local/bin`, then
-  PATH. Videos default to `<dataset>/<model>/videos` like on Windows (`~/Movies` when nothing is open or that
+- **MP4 export** uses AVFoundation (`VideoWriter.swift`): H.264 High profile, 4:2:0, BT.709, encoded by the Mac's
+  hardware encoder, so no ffmpeg (and no GPL encoder) is needed. The page still renders each frame and POSTs it as
+  RGB24 to `/video/frame`, as on Windows. Videos default to `<dataset>/<model>/videos` like on Windows (`~/Movies` when nothing is open or that
   folder isn't writable).
-- **TRAINING** finds the VRGSplatt tool folder (`desktop/VRGSplatt`) next to a library root (`…/VRGSplatt/datasets`), above the app, in
-  the usual project folders, or from `VRGSPLATT_TOOL_DIR`. Tools (GUI apps don't get the shell PATH, so the
-  Homebrew / SDK folders are searched first):
-  - PULL: `brew install --cask android-platform-tools dotnet-sdk`
-  - SCAN training (prepare → COLMAP → Brush via `run-pipeline.ps1 -SkipPull -Train`):
-    `brew install powershell colmap` plus the macOS build of Brush (on PATH, in `/Applications/Brush.app`, or
-    `BRUSH_PATH`).
+- **TRAINING** runs with programs bundled in the app (`Contents/Helpers`, see *Bundled tools* below), so it needs
+  neither PowerShell nor the `desktop/VRGSplatt` folder at run time:
+  - SCAN training (`Scripts/scan-train.sh`: `vrgsplatt prepare` → `vrgsplatt colmap --refine` → Brush, 50,000 steps,
+    the same arguments as `run-pipeline.ps1 -SkipPull -Train`): needs COLMAP once, `brew install colmap`.
+    Results go to `<datasets>/<session>/export/splat_50000.ply`, where `<datasets>` is `desktop/VRGSplatt/datasets`
+    in the repository (one of the library's automatic folders), else `~/Documents/VRGSPLATT/datasets`.
+  - PULL over USB: bundled `vrgsplatt pull`; needs `adb` (`brew install --cask android-platform-tools`).
   - **WI-FI** (Windows 1.1.0, `WifiLink.swift`): copies captures from a headset showing SEND TO COMPUTER over the
     local network, with no cable, adb or developer mode: UDP discovery on port 47861 (or a typed address), the
     headset's 4-digit code, then each new capture as a tar stream over HTTP (port 47860), written to
@@ -67,6 +68,20 @@ Settings: `~/Library/Application Support/VRGSPLATT/settings.json` (`Roots`, `Las
     `~/Documents/VRGSPLATT/captures`. The first search asks for **Local Network** access
     (System Settings › Privacy & Security › Local Network); without it only a typed address can work, and
     replies from the headset are blocked.
+
+## Bundled tools
+
+`bundle-tools.sh` (an Xcode build step) puts these into `Contents/Helpers`, signed, with their licences in
+`Resources/licenses` (`licenses/vrgsplatt-components.txt` lists them). Neither is in git; without one the app still
+builds and says what is missing when it is needed.
+
+- **vrgsplatt**: built from `desktop/VRGSplatt` (the pipeline tool, kept locally, not published) as a self-contained
+  macOS program, so users need no .NET. Building needs the .NET SDK: `brew install --cask dotnet-sdk`, or the
+  Microsoft archive unpacked into `~/.dotnet`.
+- **Brush 0.3.0** (Apache-2.0): put the release in `vendor/brush/`:
+  `gh release download v0.3.0 --repo ArthurBrussee/brush --pattern 'brush-app-aarch64-apple-darwin.tar.xz*'`, check the
+  `.sha256`, then `tar -xJf brush-app-aarch64-apple-darwin.tar.xz -C vendor/brush --strip-components=1`.
+- **COLMAP** is not bundled (its dependencies need a licence check first): `brew install colmap`.
 
 ## Test hooks (Debug builds only)
 

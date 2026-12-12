@@ -78,6 +78,17 @@ extension MainController {
     /// Where captures live. Only PULL and SCAN training need the tool folder, so listing captures and WI-FI work without
     /// it: <repo>/captures next to the tool folder when it is there, else in the repository the app sits in (found by
     /// walking up to a folder with desktop/VRGSplattMac or desktop/VRGSplattWindows), else ~/Documents/VRGSPLATT/captures.
+    /// Where trained datasets go: <tool folder>/datasets, else desktop/VRGSplatt/datasets in the repository the captures
+    /// are in, else ~/Documents/VRGSPLATT/datasets. Each is one of the library's automatic folders, so results appear there.
+    func datasetsFolder(tools: String? = nil, captures: String? = nil) -> String {
+        if let t = tools ?? toolDir() { return Library.join(t, "datasets") }
+        let caps = captures ?? capturesFolder()
+        let repo = Library.parent(caps)
+        if Library.isDir(Library.join(repo, "desktop")) { return Library.join(repo, "desktop", "VRGSplatt", "datasets") }
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
+        return Library.join(docs, "VRGSPLATT", "datasets")
+    }
+
     func capturesFolder(tools: String? = nil) -> String {
         if let t = tools ?? toolDir() { return capturesDir(t) }
         var d = Bundle.main.bundlePath
@@ -109,11 +120,11 @@ extension MainController {
     func sendTraining() {
         let tools = toolDir()
         let caps = capturesFolder(tools: tools)
+        let datasets = datasetsFolder(tools: tools, captures: caps)
         let busy = isBusy
         let jobName = training.jobName
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else { return }
-            let datasets = Library.join(tools ?? Library.join(Library.parent(caps), "desktop", "VRGSplatt"), "datasets")
             var sessions: [[String: Any]] = []
             let fm = FileManager.default
             let dirs = ((try? fm.contentsOfDirectory(atPath: caps)) ?? []).map { Library.join(caps, $0) }.sorted(by: >)
@@ -171,18 +182,18 @@ extension MainController {
             wifiPull(host: host, port: (m["port"] as? NSNumber)?.intValue ?? WifiLink.httpPort, code: code, name: m["name"] as? String ?? "HEADSET")
         case "pull":
             if isBusy { error("A job is already running."); break }
-            guard let tools else { error("PULL FROM HEADSETS needs the VRGSplatt tool folder (desktop/VRGSplatt) from the Windows PC: copy it to the same place on this Mac. WI-FI works without it."); break }
-            guard let adb = Tools.adb() else { error("adb not found. Install it with: brew install --cask android-platform-tools"); break }
-            guard let dotnet = Tools.dotnet() else { error("The .NET SDK (dotnet) was not found. Install it with: brew install --cask dotnet-sdk"); break }
+            guard let vrg = Tools.vrgsplatt() else { error("PULL FROM HEADSETS: This copy of the app was built without the vrgsplatt tool (it needs desktop/VRGSplatt and the .NET SDK when the app is built). WI-FI works without it."); break }
+            guard let adb = Tools.adb() else { error("PULL FROM HEADSETS over USB needs adb: brew install --cask android-platform-tools. WI-FI works without it."); break }
+            let caps = capturesFolder(tools: tools)
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                 let hs = Self.headsets()
                 DispatchQueue.main.async {
                     guard let self else { return }
                     if hs.isEmpty { self.error("No headset found. Plug it in, wake it and allow USB debugging."); return }
                     // one shell line: pull from every connected headset (--device picks each one)
-                    let out = sq(self.capturesDir(tools))
+                    try? FileManager.default.createDirectory(atPath: caps, withIntermediateDirectories: true)
                     let cmds = hs.map { h in
-                        "\(sq(dotnet)) run -c Release -- pull --out \(out)\(h.model == "QUEST" ? " --quest" : "") --device \(sq(h.serial))"
+                        "\(sq(vrg)) pull --out \(sq(caps))\(h.model == "QUEST" ? " --quest" : "") --device \(sq(h.serial))"
                     }
                     self.startJob(name: "Pull from " + hs.map(\.model).joined(separator: " + "), dataset: nil,
                                   exe: "/bin/sh", args: ["-c", cmds.joined(separator: "; ")], env: ["ADB_PATH": adb],
@@ -194,17 +205,14 @@ extension MainController {
         case "trainScan":
             if isBusy { error("A job is already running."); break }
             guard let s = m["session"] as? String else { break }
-            guard let tools else { error("SCAN training needs the VRGSplatt tool folder (desktop/VRGSplatt) from the Windows PC: copy it to the same place on this Mac."); break }
-            var missing: [String] = []
-            let pwsh = Tools.pwsh(), colmap = Tools.colmap(), brush = Tools.brush()
-            if pwsh == nil { missing.append("PowerShell (brew install powershell)") }
-            if Tools.dotnet() == nil { missing.append("the .NET SDK (brew install --cask dotnet-sdk)") }
-            if colmap == nil { missing.append("COLMAP (brew install colmap)") }
-            if brush == nil { missing.append("Brush (the macOS build, or set BRUSH_PATH)") }
-            if !missing.isEmpty { error("SCAN training needs " + missing.joined(separator: ", ") + "."); break }
-            startJob(name: "SCAN \(s)", dataset: nil, exe: pwsh!,
-                     args: ["-NoProfile", "-File", Library.join(tools, "run-pipeline.ps1"), s, "-SkipPull", "-Train"],
-                     env: ["COLMAP_PATH": colmap!, "BRUSH_PATH": brush!],
+            guard let vrg = Tools.vrgsplatt() else { error("SCAN training: This copy of the app was built without the vrgsplatt tool (it needs desktop/VRGSplatt and the .NET SDK when the app is built)."); break }
+            guard let colmap = Tools.colmap() else { error("SCAN training needs COLMAP. Install it once with: brew install colmap"); break }
+            guard let brush = Tools.brush() else { error("SCAN training needs Brush. Rebuild the app with desktop/VRGSplattMac/vendor/brush, or set BRUSH_PATH."); break }
+            guard let script = Bundle.main.path(forResource: "scan-train", ofType: "sh") else { break }
+            let session = Library.join(capturesFolder(tools: tools), s)
+            let dataset = Library.join(datasetsFolder(tools: tools), s)
+            startJob(name: "SCAN \(s)", dataset: nil, exe: "/bin/sh", args: [script, vrg, brush, session, dataset],
+                     env: ["COLMAP_PATH": colmap, "BRUSH_PATH": brush],
                      stages: TrainingState.plan(("prep", 3), ("build", 8), ("train", 30)))
         case "revealCaptures":
             let caps = capturesFolder(tools: tools)
@@ -218,11 +226,11 @@ extension MainController {
     func startJob(name: String, dataset: String?, exe: String, args: [String], env: [String: String], stages: [TrainingState.Stage]) {
         let t = training
         if isBusy { error("A job is already running."); return }
-        guard let tools = toolDir() else { error("VRGSplatt tool folder (desktop/VRGSplatt) not found."); return }
+        let workDir = toolDir() ?? Library.parent(capturesFolder())
         let p = Process()
         p.executableURL = URL(fileURLWithPath: exe)
         p.arguments = args
-        p.currentDirectoryURL = URL(fileURLWithPath: tools, isDirectory: true)
+        p.currentDirectoryURL = URL(fileURLWithPath: workDir, isDirectory: true)
         p.environment = Tools.childEnvironment(env.merging(["PYTHONUTF8": "1", "NO_COLOR": "1"]) { a, _ in a })
         p.standardInput = FileHandle.nullDevice
         let out = Pipe(), err = Pipe()

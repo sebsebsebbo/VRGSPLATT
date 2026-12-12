@@ -71,3 +71,7 @@ desktop/VRGSplattMac/build/
 capture-app/
 quest-app/
 desktop/forMacOS/
+
+# Kept locally, not published: the desktop pipeline tool, and third-party programs bundled into the Mac app
+desktop/VRGSplatt/
+desktop/VRGSplattMac/vendor/

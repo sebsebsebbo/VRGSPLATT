@@ -1,0 +1,13 @@
+vrgsplatt (Contents/Helpers/vrgsplatt) is the VRGSPLATT desktop pipeline tool, built as a self-contained
+macOS program. © 2026 Sebastian Gonzalez Agero. All rights reserved. It includes:
+
+  .NET runtime              MIT            dotnet-LICENSE.txt, dotnet-ThirdPartyNotices.txt
+  SkiaSharp                 MIT            SkiaSharp-LICENSE.txt
+  Microsoft.Data.Sqlite     MIT            dotnet-LICENSE.txt (same text)
+  SQLitePCLRaw              Apache-2.0     Apache-2.0.txt
+  SQLite                    public domain  https://www.sqlite.org/copyright.html
+
+brush_app (Contents/Helpers/brush_app) is Brush 0.3.0, https://github.com/ArthurBrussee/brush,
+Apache-2.0: Brush-LICENSE.txt.
+
+COLMAP is not bundled: SCAN training uses the copy installed with Homebrew (brew install colmap).

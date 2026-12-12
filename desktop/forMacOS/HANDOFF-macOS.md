@@ -121,8 +121,8 @@ Ignore `*.bak-*` files.
    - web assets → files from the app bundle's `Resources/web`
    - `/data/<file>` → the open model's `<dataset>/<model>/viewer/<file>` (`meta.json`,
      `f00000.bin`, …) **or** in-memory data built by SplatLoader for a static `.ply`/`.splat`
-   - `POST /video/frame` → raw RGB24 frame body → write to ffmpeg's stdin; reply 200, or
-     500 if ffmpeg died
+   - `POST /video/frame` → raw RGB24 frame body → the video encoder (Windows: ffmpeg's stdin; Mac: AVFoundation,
+     `VideoWriter.swift`); reply 200, or 500 if the encoder stopped
    - every response `Cache-Control: no-store`; the page adds `?v=<nonce>` per open.
    Frames are 1–5 MB each and models 0.2–2 GB in total: stream files from disk, don't load
    whole models into memory. (WKURLSchemeHandler is an alternative but drops POST bodies,
@@ -172,7 +172,7 @@ viewer.js (~930).
 | Library (auto roots + ADD FOLDER, recent, forget, reveal) | ✔ | ✔ — reveal = `NSWorkspace.activateFileViewerSelecting` |
 | Open 4D dataset (playback, timeline, cameras, shuttle, keyframe camera paths, U up-axis, ADVANCED bar V) | ✔ | ✔ same page |
 | Open `.ply` / `.splat` (file dialog + drag-drop) | ✔ | ✔ `NSOpenPanel`, native drop |
-| MP4 export (page renders frames, POSTs them, ffmpeg encodes) | ✔ | ✔ — find ffmpeg in `/opt/homebrew/bin`, `/usr/local/bin`, then PATH (GUI apps don't inherit the shell PATH); `NSSavePanel`, default `~/Movies`; reveal when done |
+| MP4 export (page renders frames, POSTs them, the app encodes) | ✔ ffmpeg | ✔ — AVFoundation H.264 (`VideoWriter.swift`), no ffmpeg; `NSSavePanel`, default `<dataset>/<model>/videos` or `~/Movies`; reveal when done |
 | Fullscreen | borderless maximise | native fullscreen; post `fullscreen {on}` on every enter/exit, including the green button and Esc |
 | Copy log (`copyText` → `copied`) | ✔ | `NSPasteboard` |
 | EXPORT frames (4DGaussians → viewer frames) | ✔ CUDA | ✖ disable the button: "Export frames on the Windows PC" |
@@ -214,7 +214,7 @@ never git.
 
 Xcode macOS App target (macOS 13+, arm64; universal if an Intel Mac matters).
 `Resources/web` as a folder reference. App icon from `web/img/icon.png` (asset catalog).
-**App Sandbox off** (the app runs adb/ffmpeg/pwsh/colmap/brush/dotnet and reads arbitrary
+**App Sandbox off** (the app runs adb/colmap and its bundled vrgsplatt/brush, and reads arbitrary
 folders); hardened runtime on. Ad-hoc signing for local use; Developer ID + notarisation
 later for distribution. Copyright: "© 2026 Sebastian Gonzalez Agero. All rights reserved."
 Version: the same number as the Windows release it matches (now 1.1.0, see the version log).
@@ -223,7 +223,7 @@ Version: the same number as the Windows release it matches (now 1.1.0, see the v
 
 Open each test dataset (4D playback smooth? timeline, camera switch), open a `.ply`,
 drag-drop a `.ply` and a dataset folder, keyframes K / Del / P / Ctrl+arrows (also accept
-Cmd on Mac), shuttle (hold ◀/▶), U, V, MP4 export with Homebrew ffmpeg, fullscreen in/out,
+Cmd on Mac), shuttle (hold ◀/▶), U, V, MP4 export (AVFoundation), fullscreen in/out,
 relaunch keeps keyframes + library roots, TRAINING tab lists captures, PULL with a headset
 on USB, SCAN training end to end on a small capture. Compare WebGL frame rate with the
 Windows app.

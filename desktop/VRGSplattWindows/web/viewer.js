@@ -723,7 +723,7 @@ async function runVideo() {
         }
       }
       const r = await fetch('video/frame', { method: 'POST', body: out });
-      if (!r.ok) throw new Error('ffmpeg stopped accepting frames.');
+      if (!r.ok) throw new Error('the video encoder stopped accepting frames.');
       prog.firstElementChild.style.width = ((j + 1) / count * 100) + '%';
       $('#vnote').innerHTML = `RENDERING FRAME <b>${j + 1} / ${count}</b> · ${w}×${h} · ${vopt.fps} FPS`;
     }
@@ -1032,7 +1032,7 @@ function onHost(m) {
     case 'videoCancelled': if (videoWaiter) { videoWaiter({ ok: false, message: m.message }); videoWaiter = null; } break;
     case 'videoDone':
       renderVideoPanel();
-      toast(m.ok ? 'Video saved: ' + m.path : 'ffmpeg failed:\n' + m.message, m.ok ? 7000 : 12000);
+      toast(m.ok ? 'Video saved: ' + m.path : 'Video export failed:\n' + m.message, m.ok ? 7000 : 12000);
       break;
     case 'exportProgress': {
       exporting = m.path;

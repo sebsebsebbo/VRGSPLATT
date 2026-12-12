@@ -60,12 +60,9 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
     private var loadToken = 0
     private var isFullscreen = false
 
-    // MP4 export: ffmpeg encodes the frames the page POSTs to /video/frame
+    // MP4 export: AVFoundation encodes the frames the page POSTs to /video/frame (VideoWriter.swift)
     private let videoLock = NSLock()
-    private var video: Process?
-    private var videoIn: FileHandle?
-    private var videoPath: String?
-    private var videoTail: [String] = []
+    private var video: VideoWriter?
 
     let training = TrainingState()
 
@@ -131,8 +128,8 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
     }
 
     func shutdown() {
-        videoLock.lock(); let v = video; videoLock.unlock()
-        if let v, v.isRunning { Tools.killTree(v.processIdentifier) }
+        videoLock.lock(); let v = video; video = nil; videoLock.unlock()
+        v?.cancel()
         if let j = training.job, j.isRunning { Tools.killTree(j.processIdentifier) }
         training.wifi?.cancel(); training.wifiTask?.cancel()
         server.stop()
@@ -398,14 +395,11 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
         error("VR page opened: \(url.absoluteString)\nStart your VR runtime, then press ENTER VR there.")
     }
 
-    // ------------------------------------------------------------------ MP4 export: page renders frames, ffmpeg encodes them
+    // ------------------------------------------------------------------ MP4 export: page renders frames, AVFoundation encodes them
     private func startVideo(width: Int, height: Int, fps: Int) {
-        videoLock.lock(); let busy = video?.isRunning == true; videoLock.unlock()
+        videoLock.lock(); let busy = video != nil; videoLock.unlock()
         if busy { post(["type": "videoCancelled", "message": "A video export is already running."]); return }
-        guard width > 0, height > 0, let ffmpeg = Tools.ffmpeg() else {
-            post(["type": "videoCancelled", "message": "ffmpeg was not found (/opt/homebrew/bin, /usr/local/bin or PATH). Install it with: brew install ffmpeg"])
-            return
-        }
+        guard width > 0, height > 0, fps > 0 else { post(["type": "videoCancelled", "message": "Unsupported video size."]); return }
         let movies = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].path
         var dir: String, stem: String
         if let f = openFile { dir = Library.parent(f); stem = ((f as NSString).lastPathComponent as NSString).deletingPathExtension }
@@ -416,7 +410,7 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
         let df = DateFormatter(); df.locale = Locale(identifier: "en_US_POSIX"); df.dateFormat = "yyyyMMdd_HHmmss"
         let fileName = "\(stem)_path_\(height)p_\(df.string(from: Date())).mp4"
 
-        let go: (String) -> Void = { [weak self] out in self?.launchFfmpeg(ffmpeg, out: out, width: width, height: height, fps: fps) }
+        let go: (String) -> Void = { [weak self] out in self?.openVideo(out, width: width, height: height, fps: fps) }
         // VRGSPLATT_VIDEO_OUT=<folder> skips the dialog (scripted tests)
         if let auto = ProcessInfo.processInfo.environment["VRGSPLATT_VIDEO_OUT"], !auto.isEmpty {
             go(Library.join(auto, fileName)); return
@@ -432,61 +426,34 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
         }
     }
 
-    private func launchFfmpeg(_ ffmpeg: String, out: String, width: Int, height: Int, fps: Int) {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: ffmpeg)
-        p.arguments = ["-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "\(width)x\(height)",
-                       "-r", String(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
-                       "-movflags", "+faststart", out]
-        p.environment = Tools.childEnvironment()
-        let stdin = Pipe(), stderr = Pipe()
-        p.standardInput = stdin
-        p.standardError = stderr
-        p.standardOutput = FileHandle.nullDevice
-        videoLock.lock(); videoTail.removeAll(); videoLock.unlock()
-        readLines(stderr, line: { [weak self] l in
-            guard let self, !l.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-            self.videoLock.lock(); self.videoTail.append(l); if self.videoTail.count > 8 { self.videoTail.removeFirst() }; self.videoLock.unlock()
-        })
-        do { try p.run() } catch {
-            post(["type": "videoCancelled", "message": "Could not start ffmpeg: \(error.localizedDescription)"]); return
+    private func openVideo(_ out: String, width: Int, height: Int, fps: Int) {
+        do {
+            let w = try VideoWriter(url: URL(fileURLWithPath: out), width: width, height: height, fps: fps)
+            videoLock.lock(); video = w; videoLock.unlock()
+            post(["type": "videoReady", "path": out])
+        } catch {
+            post(["type": "videoCancelled", "message": "Could not start the video: \(error.localizedDescription)"])
         }
-        videoLock.lock(); video = p; videoIn = stdin.fileHandleForWriting; videoPath = out; videoLock.unlock()
-        post(["type": "videoReady", "path": out])
     }
 
-    /// POST /video/frame (HTTP server thread): raw RGB24 frame -> ffmpeg's stdin.
+    /// POST /video/frame (HTTP server thread): one raw RGB24 frame -> the H.264 encoder.
     private func videoFrame(_ body: Data) -> HTTPResponse {
-        videoLock.lock(); let p = video, h = videoIn; videoLock.unlock()
-        guard let p, let h, p.isRunning, !body.isEmpty else { return HTTPResponse(status: 409, reason: "No video") }
-        do { try h.write(contentsOf: body); return .ok() } catch { return HTTPResponse(status: 500, reason: "ffmpeg stopped") }
+        videoLock.lock(); let w = video; videoLock.unlock()
+        guard let w, !body.isEmpty else { return HTTPResponse(status: 409, reason: "No video") }
+        do { try w.append(rgb: body); return .ok() } catch { return HTTPResponse(status: 500, reason: "Encoder stopped") }
     }
 
     private func endVideo(cancel: Bool) {
-        videoLock.lock()
-        let p = video, h = videoIn, file = videoPath
-        video = nil; videoIn = nil
-        videoLock.unlock()
-        guard let p else { return }
-        if cancel {
-            DispatchQueue.global().async {
-                try? h?.close()
-                Tools.killTree(p.processIdentifier)
-                p.waitUntilExit()
-                if let file { try? FileManager.default.removeItem(atPath: file) }
-            }
-            return
-        }
-        DispatchQueue.global().async { [weak self] in
-            try? h?.close()
-            p.waitUntilExit()
-            let code = p.terminationStatus
+        videoLock.lock(); let w = video; video = nil; videoLock.unlock()
+        guard let w else { return }
+        if cancel { DispatchQueue.global().async { w.cancel() }; return }
+        let file = w.url.path
+        w.finish { [weak self] err in
             DispatchQueue.main.async {
                 guard let self else { return }
-                let ok = code == 0 && file != nil && Library.exists(file!)
-                self.videoLock.lock(); let msg = self.videoTail.joined(separator: "\n"); self.videoLock.unlock()
-                self.post(["type": "videoDone", "ok": ok, "path": file ?? "", "message": ok ? "" : msg])
-                if ok, let file { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file)]) }
+                let ok = err == nil && Library.exists(file)
+                self.post(["type": "videoDone", "ok": ok, "path": file, "message": ok ? "" : (err?.localizedDescription ?? "The video was not written.")])
+                if ok { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file)]) }
             }
         }
     }

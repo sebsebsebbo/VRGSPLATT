@@ -38,9 +38,14 @@ enum Tools {
         return nil
     }
 
-    static func ffmpeg() -> String? { find(["ffmpeg"]) }
     static func adb() -> String? {
         find(["adb"], env: "ADB_PATH", paths: [home + "/Library/Android/sdk/platform-tools/adb", "/opt/homebrew/bin/adb"])
+    }
+    /// Programs bundled in the app (Contents/Helpers): the vrgsplatt tool (prepare, colmap, pull) and Brush.
+    static var helpersDir: String { Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers").path }
+    static func vrgsplatt() -> String? {
+        let p = (helpersDir as NSString).appendingPathComponent("vrgsplatt")
+        return isExecutable(p) ? p : nil
     }
     static func dotnet() -> String? {
         find(["dotnet"], paths: ["/usr/local/share/dotnet/dotnet", "/opt/homebrew/bin/dotnet", home + "/.dotnet/dotnet"])
@@ -48,7 +53,9 @@ enum Tools {
     static func pwsh() -> String? { find(["pwsh"], paths: ["/opt/homebrew/bin/pwsh", "/usr/local/bin/pwsh"]) }
     static func colmap() -> String? { find(["colmap", "COLMAP"], env: "COLMAP_PATH") }
     static func brush() -> String? {
-        find(["brush", "brush_app"], env: "BRUSH_PATH",
+        let bundled = (helpersDir as NSString).appendingPathComponent("brush_app")
+        if isExecutable(bundled) { return bundled }
+        return find(["brush", "brush_app"], env: "BRUSH_PATH",
              paths: ["/Applications/Brush.app/Contents/MacOS/brush_app", home + "/Applications/Brush.app/Contents/MacOS/brush_app"])
     }
 

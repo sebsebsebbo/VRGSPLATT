@@ -26,6 +26,12 @@ targets:
       - path: ../VRGSplattWindows/web
         type: folder
         buildPhase: resources
+    postBuildScripts:
+      # vrgsplatt (built from ../VRGSplatt) and Brush (vendor/brush) into Contents/Helpers, signed
+      - name: Bundle vrgsplatt and Brush
+        script: '"$SRCROOT/bundle-tools.sh"'
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
     settings:
       base:
         PRODUCT_NAME: VRGSplatt macOS
@@ -39,7 +45,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         COMBINE_HIDPI_IMAGES: YES
         DEAD_CODE_STRIPPING: YES
-        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO   # bundle-tools.sh reads ../VRGSplatt and vendor/
       configs:
         Release:
           SWIFT_OPTIMIZATION_LEVEL: -O
