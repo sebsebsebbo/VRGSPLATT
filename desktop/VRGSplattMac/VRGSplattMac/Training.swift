@@ -1,7 +1,8 @@
 // VRGSPLATT macOS: TRAINING tab. Port of desktop/VRGSplattWindows/Training.cs.
-// Lists captures, detects headsets (adb), pulls captures (the vrgsplatt .NET CLI in desktop/VRGSplatt) and trains SCANs
-// (run-pipeline.ps1 -Train: prepare -> COLMAP -> Brush, via PowerShell 7). 4D clips and two-headset rigs need
-// 4DGaussians + CUDA, so they are trained on the Windows PC. One job at a time.
+// Lists captures, copies them from headsets (WI-FI, or PULL over USB with the bundled vrgsplatt) and trains SCANs
+// (Scripts/scan-train.sh: prepare -> COLMAP -> Brush, the run-pipeline.ps1 -Train steps). 4D clips and two-headset rigs
+// need 4DGaussians + CUDA, so they are trained on the Windows PC. One job at a time; each runs under Scripts/job-guard.sh
+// so it stops if the app goes away, and the Mac is kept awake while it runs.
 import AppKit
 
 final class TrainingState {
@@ -17,6 +18,12 @@ final class TrainingState {
     var timer: Timer?
     var wifi: WifiTransfer?                // a Wi-Fi copy in progress (TRAINING › WI-FI)
     var wifiTask: Task<Void, Never>?
+    var activity: NSObjectProtocol?        // keeps the Mac from idle-sleeping while a job runs
+    var trainDetail = ""                   // shown during a "train" stage that has no live count (Brush prints none)
+    // COLMAP's own progress lines while the "build" stage runs: "Processed file [i/N]", "Processing block [i/n, j/n]"
+    var sub = (label: "", done: 0, total: 0)
+    var subFirst: (t: Date, done: Int)?
+    var matchSeconds = 0.0, finishSeconds = 0.0   // the SCAN estimate's matching and triangulation/refinement parts
     // progress + time left for the whole job: a list of stages with rough durations (minutes). The script's
     // "==> ..." lines say which stage is running; training stages use the measured iteration rate from train.log.
     var plan: [Stage] = []
@@ -34,6 +41,18 @@ final class TrainingState {
         ("train", "Train"), ("render", "Render"),
     ]
     static func plan(_ s: (String, Double)...) -> [Stage] { s.map { Stage($0.0, $0.1) } }
+
+    /// SCAN on a Mac, from measurements on Apple Silicon (COLMAP runs on the CPU): prepare a few seconds; COLMAP
+    /// ~0.2 s per photo to find features, then ~40 s per 50×50 block of exhaustive matching (sequential matching
+    /// above 400 photos), then ~3 min to triangulate and refine; Brush ~0.1 s per step. 25 % of frames are dropped as blurry.
+    static func scanPlanMac(frames: Int, steps: Int = 50_000) -> (plan: [Stage], match: Double, finish: Double) {
+        let n = max(1, Int(Double(frames) * 0.75))
+        let blocks = (Double(n) / 50).rounded(.up)
+        let match = n <= 400 ? blocks * blocks * 40 : Double(n) * 30 * 0.016
+        let finish = 180.0
+        let build = (Double(n) * 0.2 + match + finish) / 60
+        return (plan(("prep", 0.5), ("build", build), ("train", Double(steps) * 0.1 / 60)), match, finish)
+    }
 }
 
 private func matches(_ s: String, _ pattern: String) -> Bool { s.range(of: pattern, options: .regularExpression) != nil }
@@ -211,9 +230,13 @@ extension MainController {
             guard let script = Bundle.main.path(forResource: "scan-train", ofType: "sh") else { break }
             let session = Library.join(capturesFolder(tools: tools), s)
             let dataset = Library.join(datasetsFolder(tools: tools), s)
+            let frames = (try? String(contentsOfFile: Library.join(session, "frames.jsonl"), encoding: .utf8))?
+                .split(separator: "\n").filter { $0.count > 2 }.count ?? 300
+            let est = TrainingState.scanPlanMac(frames: frames)
             startJob(name: "SCAN \(s)", dataset: nil, exe: "/bin/sh", args: [script, vrg, brush, session, dataset],
-                     env: ["COLMAP_PATH": colmap, "BRUSH_PATH": brush],
-                     stages: TrainingState.plan(("prep", 3), ("build", 8), ("train", 30)))
+                     env: ["COLMAP_PATH": colmap, "BRUSH_PATH": brush], stages: est.plan,
+                     trainDetail: "BRUSH, 50,000 STEPS (IT SHOWS NO STEP COUNT)")
+            training.matchSeconds = est.match; training.finishSeconds = est.finish
         case "revealCaptures":
             let caps = capturesFolder(tools: tools)
             try? FileManager.default.createDirectory(atPath: caps, withIntermediateDirectories: true)
@@ -223,13 +246,20 @@ extension MainController {
     }
 
     // ------------------------------------------------------------------ running a job
-    func startJob(name: String, dataset: String?, exe: String, args: [String], env: [String: String], stages: [TrainingState.Stage]) {
+    func startJob(name: String, dataset: String?, exe: String, args: [String], env: [String: String], stages: [TrainingState.Stage],
+                  trainDetail: String = "") {
         let t = training
         if isBusy { error("A job is already running."); return }
         let workDir = toolDir() ?? Library.parent(capturesFolder())
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: exe)
-        p.arguments = args
+        // through the guard: the job stops if this app goes away for any reason (force quit, crash), not only on Quit
+        if let g = Bundle.main.path(forResource: "job-guard", ofType: "sh") {
+            p.executableURL = URL(fileURLWithPath: "/bin/sh")
+            p.arguments = [g, String(getpid()), exe] + args
+        } else {
+            p.executableURL = URL(fileURLWithPath: exe)
+            p.arguments = args
+        }
         p.currentDirectoryURL = URL(fileURLWithPath: workDir, isDirectory: true)
         p.environment = Tools.childEnvironment(env.merging(["PYTHONUTF8": "1", "NO_COLOR": "1"]) { a, _ in a })
         p.standardInput = FileHandle.nullDevice
@@ -243,6 +273,7 @@ extension MainController {
         t.plan = stages.isEmpty ? TrainingState.plan(("run", 5)) : stages
         t.stageIx = 0; t.plan[0].start = Date(); t.stageLabel = "STARTING"
         t.jobStart = Date(); t.itDone = 0; t.itTotal = 0; t.itPsnr = ""; t.itRate = 0; t.itLast = nil
+        t.trainDetail = trainDetail; t.sub = ("", 0, 0); t.subFirst = nil; t.matchSeconds = 0; t.finishSeconds = 0
 
         let group = DispatchGroup()
         let onLine: (String) -> Void = { [weak self] raw in
@@ -253,6 +284,7 @@ extension MainController {
                 guard let self else { return }
                 self.training.tail.append(s); if self.training.tail.count > 200 { self.training.tail.removeFirst() }
                 self.onStageLine(s.trimmingCharacters(in: .whitespaces))
+                self.onColmapLine(s)
                 self.post(["type": "jobLine", "line": s])
             }
         }
@@ -267,8 +299,10 @@ extension MainController {
             return
         }
         t.job = p
+        keepAwake(true, "VRGSPLATT: \(name)")
         group.notify(queue: .main) { [weak self] in
             guard let self else { return }
+            self.keepAwake(false)
             self.training.timer?.invalidate(); self.training.timer = nil
             let code = p.terminationStatus
             let ok = code == 0 && p.terminationReason == .exit
@@ -294,8 +328,32 @@ extension MainController {
         let now = Date()
         for i in from..<ix { if t.plan[i].start == nil { t.plan[i].start = now }; if t.plan[i].end == nil { t.plan[i].end = now } }   // skipped stages
         if t.plan[ix].start == nil { t.plan[ix].start = now }
+        // name a stage by the line that started it; later "==> " lines from the same stage's tools don't rename it
+        if ix != t.stageIx || t.stageLabel == "STARTING" {
+            t.stageLabel = text.replacingOccurrences(of: "\\s*\\(.*$", with: "", options: .regularExpression).uppercased()
+        }
         t.stageIx = ix
-        t.stageLabel = text.replacingOccurrences(of: "\\s*\\(.*$", with: "", options: .regularExpression).uppercased()
+    }
+
+    /// COLMAP's progress while the "build" stage runs (its log lines reach the job output untouched).
+    private func onColmapLine(_ line: String) {
+        let t = training
+        var next: (label: String, done: Int, total: Int)?
+        if let m = firstMatch(line, "Processed file \\[(\\d+)/(\\d+)\\]"), let i = Int(m[1]), let n = Int(m[2]) {
+            next = ("FINDING FEATURES", i, n)
+        } else if let m = firstMatch(line, "Processing block \\[(\\d+)/(\\d+), (\\d+)/(\\d+)\\]"),
+                  let i = Int(m[1]), let n1 = Int(m[2]), let j = Int(m[3]), let n2 = Int(m[4]) {
+            next = ("MATCHING PHOTOS", (i - 1) * n2 + (j - 1), n1 * n2)   // blocks finished before this one
+        }
+        guard let next else { return }
+        if next.label != t.sub.label { t.subFirst = (Date(), next.done) }
+        t.sub = next
+    }
+
+    /// Keeps the Mac from idle-sleeping (and the display from mattering) while a job runs. A closed lid still sleeps.
+    func keepAwake(_ on: Bool, _ reason: String = "") {
+        if let a = training.activity { ProcessInfo.processInfo.endActivity(a); training.activity = nil }
+        if on { training.activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: reason) }
     }
 
     private func pollJobProgress() {
@@ -316,6 +374,12 @@ extension MainController {
             if i == t.stageIx, let st = s.start {
                 let inStage = now.timeIntervalSince(st)
                 if s.key == "train" && t.itDone > 0 && t.itRate > 0 { left += Double(t.itTotal - t.itDone) / t.itRate }
+                else if s.key == "build", t.sub.total > 0, let first = t.subFirst, t.sub.done > first.done {
+                    // measured: COLMAP's own counter, at the rate seen so far in this step
+                    let rate = Double(t.sub.done - first.done) / max(now.timeIntervalSince(first.t), 1)
+                    let rest = Double(t.sub.total - t.sub.done) / rate
+                    left += rest + (t.sub.label == "FINDING FEATURES" ? t.matchSeconds : 0) + t.finishSeconds
+                }
                 else { left += max(est - inStage, min(60, est * 0.1)) }   // overdue: "about a minute"
             } else if i > t.stageIx { left += est }
         }
@@ -324,7 +388,10 @@ extension MainController {
             let nf = NumberFormatter(); nf.numberStyle = .decimal; nf.locale = Locale(identifier: "en_US")
             detail = "ITERATION \(nf.string(from: t.itDone as NSNumber)!) / \(nf.string(from: t.itTotal as NSNumber)!)"
                 + (t.itPsnr.isEmpty ? "" : "  ·  PSNR \(t.itPsnr)")
-        } else if inTrain { detail = "LOADING IMAGES INTO MEMORY" }
+        } else if inTrain { detail = t.trainDetail.isEmpty ? "LOADING IMAGES INTO MEMORY" : t.trainDetail }
+        else if t.stageIx >= 0, t.stageIx < t.plan.count, t.plan[t.stageIx].key == "build", t.sub.total > 0 {
+            detail = "COLMAP: \(t.sub.label) \(t.sub.done) / \(t.sub.total)" + (t.sub.label == "MATCHING PHOTOS" ? " BLOCKS" : "")
+        }
         let pct = elapsed + left > 0 ? elapsed / (elapsed + left) : 0
         return ["type": "jobProgress", "pct": min(max(pct, 0), 0.99), "elapsed": elapsed, "left": left, "stage": t.stageLabel,
                 "detail": detail, "step": max(t.stageIx, 0) + 1, "steps": t.plan.count]
@@ -391,6 +458,7 @@ extension MainController {
         let started = Date()
         training.wifi = transfer
         training.jobName = title
+        keepAwake(true, "VRGSPLATT: \(title)")
         post(["type": "jobStarted", "name": title])
 
         training.timer?.invalidate()
@@ -408,6 +476,7 @@ extension MainController {
             await MainActor.run {
                 guard let self else { return }
                 self.training.timer?.invalidate(); self.training.timer = nil
+                self.keepAwake(false)
                 self.training.wifi = nil; self.training.wifiTask = nil; self.training.jobName = nil
                 self.post(["type": "jobDone", "name": title, "ok": r.ok, "message": r.message])
                 self.sendTraining()

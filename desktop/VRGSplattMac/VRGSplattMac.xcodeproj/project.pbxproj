@@ -16,6 +16,7 @@
 		4959D7938CEC609B6C3AFF64 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2729BA9A69B79ABA644EA232 /* main.swift */; };
 		55EEC6EBD6BCC61CFD49930F /* VideoWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ADA60B62CEDAC19170C7278 /* VideoWriter.swift */; };
 		9236C645168D12125AF65D2D /* WifiLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30D52C756CD8AA8051F60309 /* WifiLink.swift */; };
+		9B4F9ED6C43405EBB0152544 /* job-guard.sh in Resources */ = {isa = PBXBuildFile; fileRef = FE2CFC7134B354310BC7D24C /* job-guard.sh */; };
 		A9D2F661F0AB88C9FAA7A33D /* macos.js in Resources */ = {isa = PBXBuildFile; fileRef = BAC516875AE25989C24B5953 /* macos.js */; };
 		AF154C54690C4DA183A0C013 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19739676337194D646B3CEF7 /* Library.swift */; };
 		B2C8D6FB92FCC546960F437F /* SplatLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848AFCBFE8252EC28C2BEDBB /* SplatLoader.swift */; };
@@ -46,6 +47,7 @@
 		E256FC77BC37FA72B555B14D /* HTTPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPServer.swift; sourceTree = "<group>"; };
 		F57F1DA400C0AB45B9B66A39 /* DebugHooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugHooks.swift; sourceTree = "<group>"; };
 		FC1F46EB37E74174CD1D3513 /* VRGSplattMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VRGSplattMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FE2CFC7134B354310BC7D24C /* job-guard.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "job-guard.sh"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -110,6 +112,7 @@
 			isa = PBXGroup;
 			children = (
 				26E920BFC034ACCACA5745EA /* bridge.js */,
+				FE2CFC7134B354310BC7D24C /* job-guard.sh */,
 				BAC516875AE25989C24B5953 /* macos.js */,
 				74189F8B37364EC9832C1712 /* scan-train.sh */,
 			);
@@ -179,6 +182,7 @@
 			files = (
 				D85272535C00EE846B04CE70 /* Assets.xcassets in Resources */,
 				189D8E94C7F59A317A32BFF7 /* bridge.js in Resources */,
+				9B4F9ED6C43405EBB0152544 /* job-guard.sh in Resources */,
 				A9D2F661F0AB88C9FAA7A33D /* macos.js in Resources */,
 				B384D71115ECF1535B5B4D72 /* scan-train.sh in Resources */,
 				0F7BBAF21EDEF589F524E298 /* web in Resources */,

@@ -60,6 +60,10 @@ Settings: `~/Library/Application Support/VRGSPLATT/settings.json` (`Roots`, `Las
     Results go to `<datasets>/<session>/export/splat_50000.ply`, where `<datasets>` is `desktop/VRGSplatt/datasets`
     in the repository (one of the library's automatic folders), else `~/Documents/VRGSPLATT/datasets`.
   - PULL over USB: bundled `vrgsplatt pull`; needs `adb` (`brew install --cask android-platform-tools`).
+  - Every job runs under `Scripts/job-guard.sh`, which stops it (COLMAP and Brush included) if the app goes away for
+    any reason: Quit, Force Quit, a crash or a kill. While a job or a WI-FI copy runs, the Mac is kept from idle-sleeping
+    (closing the lid still sleeps it). SCAN's time estimate is sized for a Mac (CPU COLMAP, ~0.1 s per Brush step) and
+    follows COLMAP's own progress while it finds features and matches photos.
   - **WI-FI** (Windows 1.1.0, `WifiLink.swift`): copies captures from a headset showing SEND TO COMPUTER over the
     local network, with no cable, adb or developer mode: UDP discovery on port 47861 (or a typed address), the
     headset's 4-digit code, then each new capture as a tar stream over HTTP (port 47860), written to

@@ -4,9 +4,19 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: MainController?
     private var launchFiles: [String] = []
+    private var signalSources: [DispatchSourceSignal] = []
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         signal(SIGPIPE, SIG_IGN)   // writing to a pipe a child process closed must fail with an error, not kill the app
+        // a polite kill (pkill, logout, shutdown) quits normally, so running jobs are stopped first;
+        // a force quit or crash is covered by Scripts/job-guard.sh, which stops a job once the app is gone
+        for sig in [SIGTERM, SIGINT, SIGHUP] {
+            signal(sig, SIG_IGN)
+            let src = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+            src.setEventHandler { NSApp.terminate(nil) }
+            src.resume()
+            signalSources.append(src)
+        }
         NSApp.appearance = NSAppearance(named: .darkAqua)
         NSApp.mainMenu = buildMenu()
     }
