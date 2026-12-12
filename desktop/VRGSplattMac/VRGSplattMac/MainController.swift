@@ -363,8 +363,9 @@ final class MainController: NSObject, NSWindowDelegate, WKScriptMessageHandler, 
 
     /// meta.json for a static scene: one frame, a 10 s camera-path timeline, five orbit start views.
     static func staticMeta(_ s: SplatScene, name: String) -> [String: Any] {
-        // 3DGS / COLMAP scenes are y-down; Brush writes "Vertical axis: y" for its y-up exports
-        let up: [Float] = s.upHint == "y" ? [0, 1, 0] : s.upHint == "z" ? [0, 0, 1] : [0, -1, 0]
+        // 3DGS / COLMAP scenes are y-down. Brush writes "Vertical axis: y" but keeps its COLMAP dataset's
+        // y-down frame, so a SCAN splat opens upright with -Y up (it used to need U pressed five times)
+        let up: [Float] = s.upHint == "z" ? [0, 0, 1] : [0, -1, 0]
         let f0: [Float] = abs(up[2]) > 0.5 ? [0, 1, 0] : [0, 0, 1]
         let r0: [Float] = [f0[1] * up[2] - f0[2] * up[1], f0[2] * up[0] - f0[0] * up[2], f0[0] * up[1] - f0[1] * up[0]]
         let dist = s.radius * 1.7

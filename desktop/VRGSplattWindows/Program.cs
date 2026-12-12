@@ -343,8 +343,9 @@ sealed partial class MainForm : Form
     /// <summary>meta.json for a static scene: one frame, a 10 s camera-path timeline, five orbit start views.</summary>
     static object StaticMeta(SplatScene s, string name)
     {
-        // 3DGS / COLMAP scenes are y-down; Brush writes "Vertical axis: y" for its y-up exports
-        float[] up = s.UpHint == "y" ? new[] { 0f, 1f, 0f } : s.UpHint == "z" ? new[] { 0f, 0f, 1f } : new[] { 0f, -1f, 0f };
+        // 3DGS / COLMAP scenes are y-down. Brush writes "Vertical axis: y" but keeps its COLMAP dataset's
+        // y-down frame, so a SCAN splat opens upright with -Y up (it used to need U pressed five times)
+        float[] up = s.UpHint == "z" ? new[] { 0f, 0f, 1f } : new[] { 0f, -1f, 0f };
         float[] f0 = Math.Abs(up[2]) > 0.5f ? new[] { 0f, 1f, 0f } : new[] { 0f, 0f, 1f };
         float[] r0 = { f0[1] * up[2] - f0[2] * up[1], f0[2] * up[0] - f0[0] * up[2], f0[0] * up[1] - f0[1] * up[0] };
         float dist = s.Radius * 1.7f;
