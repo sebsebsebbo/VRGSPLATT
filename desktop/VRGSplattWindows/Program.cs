@@ -35,9 +35,7 @@ sealed partial class MainForm : Form
     string? openPath;              // dataset folder or splat file that is open
     Settings settings = new();
     Process? export;
-    Process? video;                // ffmpeg encoding an MP4 from frames the page POSTs to /video/frame
-    string? videoPath;
-    readonly List<string> videoTail = new();
+    MfVideoWriter? video;          // Media Foundation encoding an MP4 from frames the page POSTs to /video/frame
     int loadToken;
     FormWindowState preFullState;
     bool fullscreen;
@@ -57,7 +55,7 @@ sealed partial class MainForm : Form
         FormClosing += (_, _) =>
         {
             try { if (export is { HasExited: false }) export.Kill(true); } catch { }
-            try { if (video is { HasExited: false }) video.Kill(true); } catch { }
+            try { video?.Cancel(); video = null; } catch { }
             try { vrServer?.Close(); } catch { }
             try { if (job is { HasExited: false }) job.Kill(true); } catch { }
             try { wifiCts?.Cancel(); } catch { }
@@ -371,23 +369,10 @@ sealed partial class MainForm : Form
         };
     }
 
-    // ------------------------------------------------------------------ MP4 export: page renders frames, ffmpeg encodes them
-    static string? FindFfmpeg()
-    {
-        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
-        {
-            try { var f = Path.Combine(dir.Trim('"'), "ffmpeg.exe"); if (File.Exists(f)) return f; } catch { }
-        }
-        if (File.Exists(@"C:\ffmpeg\bin\ffmpeg.exe")) return @"C:\ffmpeg\bin\ffmpeg.exe";
-        var bin = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "tools", "4dgs", "venv", "Lib", "site-packages", "imageio_ffmpeg", "binaries");
-        return Directory.Exists(bin) ? Directory.GetFiles(bin, "ffmpeg*.exe").FirstOrDefault() : null;
-    }
-
+    // ------------------------------------------------------------------ MP4 export: page renders frames, Media Foundation encodes them
     void StartVideo(int width, int height, int fps)
     {
-        if (video is { HasExited: false }) { Post(new { type = "videoCancelled", message = "A video export is already running." }); return; }
-        var ffmpeg = FindFfmpeg();
-        if (ffmpeg == null) { Post(new { type = "videoCancelled", message = "ffmpeg.exe was not found (PATH, C:\\ffmpeg\\bin or the 4DGaussians venv)." }); return; }
+        if (video != null) { Post(new { type = "videoCancelled", message = "A video export is already running." }); return; }
 
         string dir, stem;
         if (openPath != null && File.Exists(openPath)) { dir = Path.GetDirectoryName(openPath)!; stem = Path.GetFileNameWithoutExtension(openPath); }
@@ -400,29 +385,22 @@ sealed partial class MainForm : Form
             FileName = $"{stem}_path_{height}p_{DateTime.Now:yyyyMMdd_HHmmss}.mp4", OverwritePrompt = true,
         };
         // VRGSPLATT_VIDEO_OUT=<folder> skips the dialog (scripted tests)
+        string path;
         var auto = Environment.GetEnvironmentVariable("VRGSPLATT_VIDEO_OUT");
-        if (!string.IsNullOrEmpty(auto)) videoPath = Path.Combine(auto, dlg.FileName);
+        if (!string.IsNullOrEmpty(auto)) path = Path.Combine(auto, dlg.FileName);
         else if (dlg.ShowDialog(this) != DialogResult.OK) { Post(new { type = "videoCancelled" }); return; }
-        else videoPath = dlg.FileName;
+        else path = dlg.FileName;
 
-        var psi = new ProcessStartInfo(ffmpeg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardError = true };
-        foreach (var a in new[] { "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", $"{width}x{height}",
-                     "-r", fps.ToString(), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
-                     "-movflags", "+faststart", videoPath })
-            psi.ArgumentList.Add(a);
-        lock (videoTail) videoTail.Clear();
-        video = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        video.ErrorDataReceived += (_, a) => { if (!string.IsNullOrWhiteSpace(a.Data)) lock (videoTail) { videoTail.Add(a.Data); if (videoTail.Count > 8) videoTail.RemoveAt(0); } };
-        try { video.Start(); video.BeginErrorReadLine(); }
-        catch (Exception ex) { video = null; Post(new { type = "videoCancelled", message = "Could not start ffmpeg: " + ex.Message }); return; }
-        Post(new { type = "videoReady", path = videoPath });
+        try { video = MfVideoWriter.Create(path, width, height, fps); }
+        catch (Exception ex) { video = null; Post(new { type = "videoCancelled", message = "Could not start the video encoder: " + ex.Message }); return; }
+        Post(new { type = "videoReady", path });
     }
 
     void OnVideoFrame(CoreWebView2WebResourceRequestedEventArgs e)
     {
         var env = web.CoreWebView2.Environment;
-        var proc = video;
-        if (proc == null || proc.HasExited || e.Request.Content == null)
+        var writer = video;
+        if (writer == null || e.Request.Content == null)
         {
             e.Response = env.CreateWebResourceResponse(null, 409, "No video", "");
             return;
@@ -430,38 +408,26 @@ sealed partial class MainForm : Form
         var body = new MemoryStream();
         e.Request.Content.CopyTo(body);
         var deferral = e.GetDeferral();
-        Task.Run(() =>
+        writer.AppendAsync(body.GetBuffer(), (int)body.Length).ContinueWith(t => BeginInvoke(() =>
         {
-            try { proc.StandardInput.BaseStream.Write(body.GetBuffer(), 0, (int)body.Length); return true; }
-            catch { return false; }
-        }).ContinueWith(t => BeginInvoke(() =>
-        {
-            e.Response = t.Result ? env.CreateWebResourceResponse(null, 200, "OK", "") : env.CreateWebResourceResponse(null, 500, "ffmpeg stopped", "");
+            e.Response = t.IsCompletedSuccessfully ? env.CreateWebResourceResponse(null, 200, "OK", "")
+                                                  : env.CreateWebResourceResponse(null, 500, "Encoder stopped", "");
             deferral.Complete();
         }));
     }
 
     void EndVideo(bool cancel)
     {
-        var proc = video; var file = videoPath;
-        if (proc == null) return;
+        var writer = video;
+        if (writer == null) return;
         video = null;
-        if (cancel)
+        if (cancel) { writer.Cancel(); return; }
+        var file = writer.Path;
+        writer.FinishAsync().ContinueWith(t => BeginInvoke(() =>
         {
-            try { proc.Kill(true); proc.WaitForExit(3000); } catch { }
-            try { if (file != null) File.Delete(file); } catch { }
-            return;
-        }
-        Task.Run(() =>
-        {
-            try { proc.StandardInput.BaseStream.Flush(); proc.StandardInput.Close(); } catch { }
-            proc.WaitForExit();
-            return proc.ExitCode;
-        }).ContinueWith(t => BeginInvoke(() =>
-        {
-            var ok = t.Result == 0 && file != null && File.Exists(file);
-            string msg; lock (videoTail) msg = string.Join("\n", videoTail);
-            Post(new { type = "videoDone", ok, path = file, message = ok ? "" : msg });
+            var ok = t.IsCompletedSuccessfully && File.Exists(file);
+            var msg = ok ? "" : (t.Exception?.InnerException?.Message ?? "The video was not written.");
+            Post(new { type = "videoDone", ok, path = file, message = msg });
             if (ok) Process.Start("explorer.exe", $"/select,\"{file}\"");
         }));
     }

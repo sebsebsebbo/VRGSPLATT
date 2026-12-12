@@ -23,7 +23,6 @@
       ['SkiaSharp', 'github.com/mono/SkiaSharp', 'MIT', 'thumbnails'],
       ['Microsoft.Data.Sqlite', 'github.com/dotnet/efcore', 'MIT', ''],
       ['WebView2', 'github.com/MicrosoftEdge/WebView2Feedback', 'Microsoft WebView2 SDK licence', 'Windows UI host'],
-      ['FFmpeg', 'github.com/FFmpeg/FFmpeg', 'LGPL / GPL', 'MP4 export (uses your installed ffmpeg)'],
       ['Montserrat font', 'github.com/JulietaUla/Montserrat', 'SIL OFL 1.1', ''],
     ]],
   ];

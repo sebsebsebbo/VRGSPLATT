@@ -1,5 +1,5 @@
-// VRGSPLATT macOS: MP4 export with AVFoundation (H.264, Apple's hardware encoder), in place of the ffmpeg pipe the
-// Windows app uses. The page renders each frame and POSTs it as raw RGB24 to /video/frame (unchanged); each frame is
+// VRGSPLATT macOS: MP4 export with AVFoundation (H.264, Apple's hardware encoder). The Windows app does the same with
+// Media Foundation (desktop/VRGSplattWindows/MfVideoWriter.cs). The page renders each frame and POSTs it as raw RGB24 to /video/frame (unchanged); each frame is
 // converted to BGRA and appended at frame index / fps. No external tools, no GPL encoder.
 import AVFoundation
 import CoreVideo
@@ -27,7 +27,7 @@ final class VideoWriter {
         self.url = url; self.width = width; self.height = height; self.fps = Int32(fps)
         try? FileManager.default.removeItem(at: url)
         writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
-        writer.shouldOptimizeForNetworkUse = true   // index at the front, like ffmpeg's +faststart
+        writer.shouldOptimizeForNetworkUse = true   // index at the front, so players start at once
         // high quality, close to the Windows app's libx264 CRF 17: about 0.25 bits per pixel per frame
         let bitrate = max(4_000_000, Int(Double(width * height * fps) * 0.25))
         input = AVAssetWriterInput(mediaType: .video, outputSettings: [

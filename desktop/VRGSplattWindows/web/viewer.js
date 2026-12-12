@@ -622,7 +622,7 @@ tl.addEventListener('pointermove', (e) => {
 });
 tl.addEventListener('pointerup', () => { if (scrubbing) { scrubbing = false; if (wasPlaying) setPlaying(true); } });
 
-// ------------------------------------------------------------------ MP4 export: render each frame offscreen at the chosen size, ffmpeg encodes
+// ------------------------------------------------------------------ MP4 export: render each frame offscreen at the chosen size; the app encodes (Windows: Media Foundation, macOS: AVFoundation)
 const VRES = [[1280, 720, '720P'], [1920, 1080, '1080P'], [2560, 1440, '1440P'], [3840, 2160, '4K'], [1080, 1920, '9:16'], [1440, 1440, '1:1']];
 const VFPS = [24, 30, 60];
 const VBG = [['NAVY', 'bg-navy'], ['BLACK', 'bg-black'], ['WHITE', 'bg-white']];

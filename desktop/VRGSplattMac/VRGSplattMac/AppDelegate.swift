@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var launchFiles: [String] = []
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        signal(SIGPIPE, SIG_IGN)   // writing to a dead ffmpeg must fail with an error, not kill the app
+        signal(SIGPIPE, SIG_IGN)   // writing to a pipe a child process closed must fail with an error, not kill the app
         NSApp.appearance = NSAppearance(named: .darkAqua)
         NSApp.mainMenu = buildMenu()
     }

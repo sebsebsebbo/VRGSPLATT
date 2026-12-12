@@ -121,7 +121,7 @@ Ignore `*.bak-*` files.
    - web assets → files from the app bundle's `Resources/web`
    - `/data/<file>` → the open model's `<dataset>/<model>/viewer/<file>` (`meta.json`,
      `f00000.bin`, …) **or** in-memory data built by SplatLoader for a static `.ply`/`.splat`
-   - `POST /video/frame` → raw RGB24 frame body → the video encoder (Windows: ffmpeg's stdin; Mac: AVFoundation,
+   - `POST /video/frame` → raw RGB24 frame body → the video encoder (Windows: Media Foundation, `MfVideoWriter.cs`; Mac: AVFoundation,
      `VideoWriter.swift`); reply 200, or 500 if the encoder stopped
    - every response `Cache-Control: no-store`; the page adds `?v=<nonce>` per open.
    Frames are 1–5 MB each and models 0.2–2 GB in total: stream files from disk, don't load
@@ -172,7 +172,7 @@ viewer.js (~930).
 | Library (auto roots + ADD FOLDER, recent, forget, reveal) | ✔ | ✔ — reveal = `NSWorkspace.activateFileViewerSelecting` |
 | Open 4D dataset (playback, timeline, cameras, shuttle, keyframe camera paths, U up-axis, ADVANCED bar V) | ✔ | ✔ same page |
 | Open `.ply` / `.splat` (file dialog + drag-drop) | ✔ | ✔ `NSOpenPanel`, native drop |
-| MP4 export (page renders frames, POSTs them, the app encodes) | ✔ ffmpeg | ✔ — AVFoundation H.264 (`VideoWriter.swift`), no ffmpeg; `NSSavePanel`, default `<dataset>/<model>/videos` or `~/Movies`; reveal when done |
+| MP4 export (page renders frames, POSTs them, the app encodes) | ✔ Media Foundation H.264 (`MfVideoWriter.cs`), no ffmpeg | ✔ — AVFoundation H.264 (`VideoWriter.swift`), no ffmpeg; `NSSavePanel`, default `<dataset>/<model>/videos` or `~/Movies`; reveal when done |
 | Fullscreen | borderless maximise | native fullscreen; post `fullscreen {on}` on every enter/exit, including the green button and Esc |
 | Copy log (`copyText` → `copied`) | ✔ | `NSPasteboard` |
 | EXPORT frames (4DGaussians → viewer frames) | ✔ CUDA | ✖ disable the button: "Export frames on the Windows PC" |
