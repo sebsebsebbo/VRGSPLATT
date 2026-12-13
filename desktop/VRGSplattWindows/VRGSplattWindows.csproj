@@ -11,9 +11,9 @@
     <RootNamespace>VRGSplattWindows</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <Product>VRGSPLATT</Product>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <!-- release date: desktop/forMacOS/HANDOFF-macOS.md tracks the Mac port against this -->
-    <InformationalVersion>1.1.0 (2026-12-09)</InformationalVersion>
+    <InformationalVersion>1.2.0 (2026-12-13)</InformationalVersion>
     <Copyright>© 2026 Sebastian Gonzalez Agero. All rights reserved.</Copyright>
     <Company>Sebastian Gonzalez Agero</Company>
     <Authors>Sebastian Gonzalez Agero</Authors>
@@ -29,7 +29,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="web\**\*" Exclude="web\**\*.bak*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
-    <EmbeddedResource Include="..\VRGSplatt\export-4d-frames.py" LogicalName="export-4d-frames.py" />
+    <!-- desktop\VRGSplatt (the pipeline tool) is not in the public repo: without it the app builds, and EXPORT says why it can't run -->
+    <EmbeddedResource Include="..\VRGSplatt\export-4d-frames.py" LogicalName="export-4d-frames.py" Condition="Exists('..\VRGSplatt\export-4d-frames.py')" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
 

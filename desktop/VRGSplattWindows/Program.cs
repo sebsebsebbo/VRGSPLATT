@@ -669,8 +669,16 @@ sealed partial class MainForm : Form
             return;
         }
         var script = Path.Combine(AppData, "export-4d-frames.py");
-        using (var src = Assembly.GetExecutingAssembly().GetManifestResourceStream("export-4d-frames.py")!)
-        using (var dst = File.Create(script)) src.CopyTo(dst);
+        using (var src = Assembly.GetExecutingAssembly().GetManifestResourceStream("export-4d-frames.py"))
+        {
+            if (src == null)
+            {
+                Post(new { type = "exportDone", path = ds, ok = false, message = "This build has no frame exporter: build the app with the VRGSPLATT pipeline tool (desktop\\VRGSplatt) next to it." });
+                return;
+            }
+            using var dst = File.Create(script);
+            src.CopyTo(dst);
+        }
 
         var psi = new ProcessStartInfo(python)
         {
