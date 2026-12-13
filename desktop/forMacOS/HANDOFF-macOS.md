@@ -11,7 +11,7 @@ where a Mac physically can't (no CUDA).
 | 1.0-pre | 2026-12-01 | `windows-v1.0-pre` | ✔ ported (`desktop/VRGSplattMac/` in that commit) |
 | 1.0.0 | 2026-12-05 | (in the `windows-v1.1.0` commit) | ✔ Mac 1.1.0 (2026-12-10, commit `deba31a`): §1–3 arrive with the shared `web/`; checked |
 | **1.1.0** | **2026-12-09** | `windows-v1.1.0` | ✔ Mac 1.1.0 (2026-12-10, commit `deba31a`): `WifiLink.swift`, prompt() dialog, Local Network text; tested against a stand-in headset, not yet a real Quest |
-| **1.2.0** | **2026-12-13** | `windows-v1.2.0` | ☐ Mac side of 1.2.0 is already in (Mac commits up to `7038f0c`); rebuild for the shared `web/` fixes in `82021be` (STOP only from a real click, MONO home sub-header) and set `MARKETING_VERSION` 1.2.0 |
+| **1.2.0** | **2026-12-13** | `windows-v1.2.0` | ☐ Mac side of 1.2.0 is already in (Mac commits up to `7038f0c`); rebuild for the shared `web/` fixes in `82021be` (STOP only from a real click, MONO home sub-header) and the LICENSING & CREDITS additions for what the Mac app bundles (SQLitePCLRaw, SQLite, Brush "bundled in the macOS app"), then set `MARKETING_VERSION` 1.2.0 |
 
 **Current target: Windows 1.2.0 (2026-12-13).** The Windows version lives in `<Version>` /
 `<InformationalVersion>` in `VRGSplattWindows/VRGSplattWindows.csproj`. When the Mac catches

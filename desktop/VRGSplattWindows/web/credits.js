@@ -5,7 +5,7 @@
   const OSS = [
     ['Capture → splat pipeline', [
       ['COLMAP', 'github.com/colmap/colmap', 'BSD-3-Clause', 'Camera poses + sparse points (structure from motion)'],
-      ['Brush', 'github.com/ArthurBrussee/brush', 'Apache-2.0', '3D Gaussian splat training'],
+      ['Brush', 'github.com/ArthurBrussee/brush', 'Apache-2.0', '3D Gaussian splat training · bundled in the macOS app'],
       ['4DGaussians', 'github.com/hustvl/4DGaussians', 'see repository', '4D (moving) splat training'],
       ['3D Gaussian Splatting', 'github.com/graphdeco-inria/gaussian-splatting', 'Inria, non-commercial', 'diff-gaussian-rasterization + simple-knn, used by 4DGaussians'],
       ['Depth Anything V2', 'github.com/DepthAnything/Depth-Anything-V2', 'Apache-2.0 code · CC BY-NC 4.0 Large weights', 'AI depth priors for older clips'],
@@ -22,6 +22,8 @@
       ['.NET', 'github.com/dotnet/runtime', 'MIT', ''],
       ['SkiaSharp', 'github.com/mono/SkiaSharp', 'MIT', 'thumbnails'],
       ['Microsoft.Data.Sqlite', 'github.com/dotnet/efcore', 'MIT', ''],
+      ['SQLitePCLRaw', 'github.com/ericsink/SQLitePCL.raw', 'Apache-2.0', 'used by Microsoft.Data.Sqlite'],
+      ['SQLite', 'sqlite.org', 'Public domain', 'used by Microsoft.Data.Sqlite'],
       ['WebView2', 'github.com/MicrosoftEdge/WebView2Feedback', 'Microsoft WebView2 SDK licence', 'Windows UI host'],
       ['Montserrat font', 'github.com/JulietaUla/Montserrat', 'SIL OFL 1.1', ''],
     ]],

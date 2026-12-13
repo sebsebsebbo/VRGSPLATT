@@ -128,7 +128,7 @@ The same list as LICENSING & CREDITS in the Windows and macOS apps.
 | Project | Licence | Repository | Used for |
 |---|---|---|---|
 | COLMAP | BSD-3-Clause | [github.com/colmap/colmap](https://github.com/colmap/colmap) | Camera poses + sparse points (structure from motion) |
-| Brush | Apache-2.0 | [github.com/ArthurBrussee/brush](https://github.com/ArthurBrussee/brush) | 3D Gaussian splat training |
+| Brush | Apache-2.0 | [github.com/ArthurBrussee/brush](https://github.com/ArthurBrussee/brush) | 3D Gaussian splat training · bundled in the macOS app |
 | 4DGaussians | see repository | [github.com/hustvl/4DGaussians](https://github.com/hustvl/4DGaussians) | 4D (moving) splat training |
 | 3D Gaussian Splatting | Inria, non-commercial | [github.com/graphdeco-inria/gaussian-splatting](https://github.com/graphdeco-inria/gaussian-splatting) | diff-gaussian-rasterization + simple-knn, used by 4DGaussians |
 | Depth Anything V2 | Apache-2.0 code · CC BY-NC 4.0 Large weights | [github.com/DepthAnything/Depth-Anything-V2](https://github.com/DepthAnything/Depth-Anything-V2) | AI depth priors for older clips |
@@ -151,6 +151,8 @@ The same list as LICENSING & CREDITS in the Windows and macOS apps.
 | .NET | MIT | [github.com/dotnet/runtime](https://github.com/dotnet/runtime) | |
 | SkiaSharp | MIT | [github.com/mono/SkiaSharp](https://github.com/mono/SkiaSharp) | thumbnails |
 | Microsoft.Data.Sqlite | MIT | [github.com/dotnet/efcore](https://github.com/dotnet/efcore) | |
+| SQLitePCLRaw | Apache-2.0 | [github.com/ericsink/SQLitePCL.raw](https://github.com/ericsink/SQLitePCL.raw) | used by Microsoft.Data.Sqlite |
+| SQLite | Public domain | [sqlite.org](https://sqlite.org) | used by Microsoft.Data.Sqlite |
 | WebView2 | Microsoft WebView2 SDK licence | [github.com/MicrosoftEdge/WebView2Feedback](https://github.com/MicrosoftEdge/WebView2Feedback) | Windows UI host |
 | Montserrat font | SIL OFL 1.1 | [github.com/JulietaUla/Montserrat](https://github.com/JulietaUla/Montserrat) | |
 
