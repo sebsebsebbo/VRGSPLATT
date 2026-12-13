@@ -17,20 +17,31 @@ Only while you are capturing (after you press the trigger), the app saves:
 
 Anything in front of the headset can appear in the images, including people and personal items.
 
+**Microphone:** the app listens to the microphone only while it waits for a clap to start a capture.
+The sound is checked for loudness in the headset's memory and discarded; no sound is recorded, saved
+or sent anywhere.
+
 ## Where it is stored
 
 Everything is saved **only on your headset**, in the app's own storage folder
 (`Android/data/<app id>/files/captures`). Nothing is copied anywhere else unless you choose to do it,
-for example by connecting the headset to your computer with a USB cable.
+for example by connecting the headset to your computer with a USB cable, or with **SEND TO COMPUTER**.
+
+## SEND TO COMPUTER (Wi-Fi)
+
+SEND TO COMPUTER copies captures from the headset to the VRGSPLATT app on your own computer over your
+local Wi-Fi network. It only runs while its screen is open in the headset, and the computer must be on
+the same network and enter the 4-digit code shown there. Captures go directly from the headset to your
+computer: they are not sent over the internet or to any server, and they also stay on the headset.
 
 ## What the app does NOT do
 
-- VRGSPLATT does **not** upload, send or share your images, positions or any other capture data.
+- VRGSPLATT does **not** upload your images, positions or any other capture data to the internet, or
+  share them with anyone. The only transfer is SEND TO COMPUTER, to your own computer, when you start it.
 - It has **no accounts, no advertising and no analytics or tracking** of its own.
-- It does not access your microphone, contacts, location, or any files outside its own folder.
+- It does not record sound, and does not access your contacts, location, or any files outside its own folder.
 
-The app's install package includes the standard internet permission, which is added by the Unity
-engine and the headset platform's software kits; VRGSPLATT's capture features do not use it.
+The app uses the standard network permission only for SEND TO COMPUTER on your local network.
 Your headset's operating system and store (Meta or PICO) may collect data under their own privacy
 policies, which this policy does not cover.
 
@@ -47,12 +58,12 @@ capture in it. You can also delete individual sessions from a computer over USB.
 
 ## People in your captures
 
-If other people may appear in a capture, please ask for their consent first, and follow the laws
+If other people or their space (such as their home or belongings) may appear in a capture, please ask for their consent first, and follow the laws
 that apply where you record.
 
 ## Children
 
-The app is not directed at children under 13 and does not knowingly collect information about them.
+The app is not made for children under 13 and does not knowingly collect information about them. Be responsible when recording.
 
 ## Changes
 
