@@ -411,8 +411,14 @@ sealed partial class MainForm : Form
         var deferral = e.GetDeferral();
         writer.AppendAsync(body.GetBuffer(), (int)body.Length).ContinueWith(t => BeginInvoke(() =>
         {
-            e.Response = t.IsCompletedSuccessfully ? env.CreateWebResourceResponse(null, 200, "OK", "")
-                                                  : env.CreateWebResourceResponse(null, 500, "Encoder stopped", "");
+            if (t.IsCompletedSuccessfully) e.Response = env.CreateWebResourceResponse(null, 200, "OK", "");
+            else
+            {
+                // the page shows this text in its "Video export failed" message
+                var why = "the video encoder stopped: " + (t.Exception?.InnerException?.Message ?? "unknown error");
+                e.Response = env.CreateWebResourceResponse(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(why)), 500,
+                                                           "Encoder stopped", "Content-Type: text/plain; charset=utf-8");
+            }
             deferral.Complete();
         }));
     }

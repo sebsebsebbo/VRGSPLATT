@@ -252,6 +252,10 @@ body.mono #list::-webkit-scrollbar-thumb, body.mono #tlist::-webkit-scrollbar-th
 body.mono .tick input { accent-color: #d6d6d6; }
 #panel .mtitle { display: none; position: absolute; left: 0; right: 0; top: 12%; text-align: center; font-weight: 800; font-size: clamp(22px, 4vw, 52px);
   letter-spacing: .3em; color: #f2f2f2; }
+/* the colour theme has the sub-header in home_panel.png; MONO hides the picture, so it is text here */
+#panel .msub { display: none; position: absolute; left: 0; right: 0; top: 22.5%; text-align: center; font-weight: 700; font-size: clamp(9px, 1.25vw, 15px);
+  letter-spacing: .32em; color: #d6d6d6; }
+body.mono #panel .msub { display: block; }
 
 /* ---------- toast */
 #toast { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); padding: 12px 22px; z-index: 20; display: none; max-width: 70vw;
@@ -319,6 +323,7 @@ body.mono .tick input { accent-color: #d6d6d6; }
   <div id="panel">
     <div class="tagline">WINDOWS · 4D + 3D SPLAT VIEWER</div>
     <div class="mtitle">VRGSPLATT</div>
+    <div class="msub">VR HEADSET GAUSSIAN SPLATTING</div>
     <div id="copy"><button class="crlink" data-credits title="Open-source projects, licences and credits">LICENSING &amp; CREDITS</button></div>
     <div class="body">
       <div class="toolbar">

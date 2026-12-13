@@ -627,7 +627,7 @@ const VRES = [[1280, 720, '720P'], [1920, 1080, '1080P'], [2560, 1440, '1440P'],
 const VFPS = [24, 30, 60];
 const VBG = [['NAVY', 'bg-navy'], ['BLACK', 'bg-black'], ['WHITE', 'bg-white']];
 const vopt = { res: 1, fps: 30, bg: -1 };
-let videoCancel = false, videoWaiter = null;
+let videoCancel = false, videoWaiter = null, videoStarting = false;
 const vpanelOpen = () => $('#vpanel').style.display === 'block';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -684,8 +684,14 @@ async function runVideo() {
   const max = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
   if (w > max || h > max) { toast(`This GPU renders at most ${max}px offscreen.`); return; }
   const { a, b, stepF, count } = videoFrames();
-  const answer = await new Promise((res) => { videoWaiter = res; send({ type: 'videoStart', width: w, height: h, fps: vopt.fps }); });
+  if (videoStarting) return;   // a second click while the save dialog is open or the encoder is starting
+  videoStarting = true;
+  let answer;
+  try { answer = await new Promise((res) => { videoWaiter = res; send({ type: 'videoStart', width: w, height: h, fps: vopt.fps }); }); }
+  finally { videoStarting = false; }
   if (!answer.ok) { if (answer.message) toast(answer.message, 8000); return; }
+  // RENDER becomes STOP: drop its keyboard focus, so Enter/Space (e.g. still held from the save dialog) can't press it
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 
   videoBusy = true; videoCancel = false; stopMotion();
   $('#vgo').textContent = 'STOP'; $('#vclose').disabled = true; $('#vclear').disabled = true;
@@ -723,7 +729,7 @@ async function runVideo() {
         }
       }
       const r = await fetch('video/frame', { method: 'POST', body: out });
-      if (!r.ok) throw new Error('the video encoder stopped accepting frames.');
+      if (!r.ok) throw new Error((await r.text().catch(() => '')) || 'the video encoder stopped accepting frames.');
       prog.firstElementChild.style.width = ((j + 1) / count * 100) + '%';
       $('#vnote').innerHTML = `RENDERING FRAME <b>${j + 1} / ${count}</b> · ${w}×${h} · ${vopt.fps} FPS`;
     }
@@ -742,7 +748,8 @@ async function runVideo() {
     $('#vgo').disabled = true;
   }
 }
-$('#vgo').onclick = () => runVideo();
+// STOP only from a real click: e.detail is 0 when a key (Enter/Space) activates the button
+$('#vgo').onclick = (e) => { if (videoBusy && e.detail === 0) return; runVideo(); };
 $('#vclose').onclick = () => closeVideoPanel();
 $('#vclear').onclick = () => {
   if (!pathKeys.length) return;
