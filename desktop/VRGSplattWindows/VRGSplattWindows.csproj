@@ -15,6 +15,8 @@
     <!-- release date: desktop/forMacOS/HANDOFF-macOS.md tracks the Mac port against this -->
     <InformationalVersion>1.2.1 (2026-12-14)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- no debug info in release builds: it would embed this PC's build path in the exe -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <Copyright>© 2026 NeuroxCGI. All rights reserved.</Copyright>
     <Company>NeuroxCGI</Company>
     <Authors>NeuroxCGI</Authors>
