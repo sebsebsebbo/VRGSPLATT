@@ -49,3 +49,9 @@ targets:
       configs:
         Release:
           SWIFT_OPTIMIZATION_LEVEL: -O
+          # strip the symbol table: unstripped, the binary carries the build Mac's source and build
+          # folder paths (user name included), and release zips are public
+          DEPLOYMENT_POSTPROCESSING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          STRIP_STYLE: all
+          COPY_PHASE_STRIP: YES
