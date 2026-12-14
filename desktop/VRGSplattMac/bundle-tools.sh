@@ -12,6 +12,16 @@ STAGE="$DERIVED_FILE_DIR/helpers"
 mkdir -p "$HELPERS" "$LICENSES" "$STAGE"
 SIGN="${EXPANDED_CODE_SIGN_IDENTITY:--}"
 CHANGED=0
+# a real certificate (Developer ID, for notarising) needs Apple's secure timestamp; ad-hoc signing can't have one
+TS="--timestamp=none"; [ "$SIGN" != "-" ] && TS="--timestamp"
+sign_vrgsplatt() { codesign --force --sign "$SIGN" --options runtime $TS --entitlements "$SRCROOT/VRGSplattMac/Helper.entitlements" "$STAGE/vrgsplatt"; }
+sign_brush() { codesign --force --sign "$SIGN" --options runtime $TS "$STAGE/brush_app"; }
+# staged helpers signed with another identity (e.g. ad-hoc, before switching to Developer ID) are signed again
+if [ "$(cat "$STAGE/.identity" 2>/dev/null)" != "$SIGN" ]; then
+    [ -x "$STAGE/vrgsplatt" ] && sign_vrgsplatt
+    [ -x "$STAGE/brush_app" ] && sign_brush
+    echo "$SIGN" > "$STAGE/.identity"
+fi
 
 place() {   # place <staged file> <name>
     if ! cmp -s "$1" "$HELPERS/$2"; then cp "$1" "$HELPERS/$2"; CHANGED=1; fi
@@ -30,7 +40,7 @@ if [ -f "$TOOL/VRGSplatt.csproj" ] && [ -n "$DOTNET" ]; then
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none \
             -o "$OUT" --nologo -v quiet
         cp "$OUT/vrgsplatt" "$STAGE/vrgsplatt"
-        codesign --force --sign "$SIGN" --options runtime --entitlements "$SRCROOT/VRGSplattMac/Helper.entitlements" "$STAGE/vrgsplatt"
+        sign_vrgsplatt
     fi
     place "$STAGE/vrgsplatt" vrgsplatt
     lic() { [ -f "$1" ] && { cmp -s "$1" "$LICENSES/$2" || { cp "$1" "$LICENSES/$2"; CHANGED=1; }; }; return 0; }
@@ -48,7 +58,7 @@ BRUSH="$SRCROOT/vendor/brush"
 if [ -x "$BRUSH/brush_app" ]; then
     if [ ! -x "$STAGE/brush_app" ] || [ "$BRUSH/brush_app" -nt "$STAGE/brush_app" ]; then
         cp "$BRUSH/brush_app" "$STAGE/brush_app"
-        codesign --force --sign "$SIGN" --options runtime "$STAGE/brush_app"
+        sign_brush
     fi
     place "$STAGE/brush_app" brush_app
     cmp -s "$BRUSH/LICENSE" "$LICENSES/Brush-LICENSE.txt" || { cp "$BRUSH/LICENSE" "$LICENSES/Brush-LICENSE.txt"; CHANGED=1; }
@@ -61,5 +71,5 @@ APP="$TARGET_BUILD_DIR/$WRAPPER_NAME"
 if [ "$CHANGED" = 1 ] && [ -f "$APP/Contents/_CodeSignature/CodeResources" ]; then
     ENT="$TARGET_TEMP_DIR/$WRAPPER_NAME.xcent"; [ -f "$ENT" ] || ENT="$SRCROOT/$CODE_SIGN_ENTITLEMENTS"
     OPTS=""; codesign -dv "$APP" 2>&1 | grep -q "runtime" && OPTS="--options runtime"
-    codesign --force --sign "$SIGN" $OPTS --entitlements "$ENT" --timestamp=none --generate-entitlement-der "$APP"
+    codesign --force --sign "$SIGN" $OPTS --entitlements "$ENT" $TS --generate-entitlement-der "$APP"
 fi

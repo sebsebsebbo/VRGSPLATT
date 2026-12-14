@@ -892,6 +892,8 @@ $('#trainbtn').onclick = () => {
 };
 $('#trefresh').onclick = () => send({ type: 'trainingScan' });
 $('#tpull').onclick = () => send({ type: 'pull' });
+$('#tcaps').onclick = () => send({ type: 'chooseCaptures' });
+$('#tcapsline').onclick = () => send({ type: 'revealCaptures' });
 // Wi-Fi: find headsets showing SEND TO COMPUTER, ask for the code on their screen, copy new captures
 $('#twifi').onclick = () => {
   if (tbusy) { toast('A job is already running'); return; }
@@ -950,6 +952,7 @@ function renderTraining(m) {
   const hs = m.headsets || [];
   $('#thead').innerHTML = m.error ? esc(m.error) : 'HEADSETS: ' + [...new Set(['QUEST', 'PICO', ...hs.map((h) => h.model)])].map((k) => `<b class="${hs.some((h) => h.model === k) ? '' : 'off'}">${esc(k)} ${hs.some((h) => h.model === k) ? '●' : '○'}</b>`).join(' &nbsp; ');
   $('#tjcancel').hidden = !tbusy;
+  $('#tcapsline').innerHTML = m.captures ? `<b>SAVING CAPTURES TO</b> &nbsp;${esc(m.captures)}` : '';
   if (tbusy && m.jobName) $('#tjname').textContent = m.jobName.toUpperCase();
   const list = $('#tlist');
   if (!tsessions.length) { list.innerHTML = '<div class="empty">NO CAPTURES YET<br>PRESS WI-FI (HEADSET: GRIP › SEND TO COMPUTER), OR PLUG IN A HEADSET AND PRESS PULL FROM HEADSETS</div>'; updateRigBtn(); return; }

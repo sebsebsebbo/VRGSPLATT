@@ -204,19 +204,33 @@ for key, title, sub, col, grad in (("scan", "SCAN", "still scene  >  3D splat", 
 
 
 # ---------------------------------------------------------------- controller button badges (pill 140 x 64 mm, round 64 x 64 mm)
+BADGE_SCALE = 6.0  # px per mm: badges are small in view, so draw them much finer than the panels
+
+
 def badge(name, label, w, col):
-    n = Neon(w, 64)
-    n.panel(6, 6, w - 12, 52, 26, alpha=0.7)
-    m = n.mask(); ImageDraw.Draw(m).rounded_rectangle([px(6), px(6), px(w - 6), px(58)], px(26), outline=255, width=px(2.6))
-    n.add(m, col, glow=(9, 3), glow_gain=(0.5, 0.8))
-    n.add(text_mask(n, label, font("ExtraBold", 26 if len(label) == 1 else 19), w / 2, 33, tracking=1), col, glow=(6, 2), whiten=0.75)
-    n.save(name)
+    """Solid neon pill with dark lettering: reads clearly at a glance (the earlier glowing letters smeared).
+    A soft glow only outside the pill, never over the label."""
+    s = BADGE_SCALE
+    W, H = int(round(w * s)), int(round(64 * s))
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    box = [6 * s, 6 * s, W - 6 * s, H - 6 * s]
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).rounded_rectangle(box, 26 * s, fill=col + (150,))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(3.5 * s)))
+    fill = tuple(int(c * 0.82 + 255 * 0.18) for c in col)  # slightly whitened, like the neon cores
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle(box, 26 * s, fill=fill + (255,))
+    f = ImageFont.truetype(os.path.join(FONTS, "Montserrat-ExtraBold.ttf"), int((30 if len(label) <= 3 else 23) * s))
+    d.text((W / 2, H / 2 + 1 * s), label, font=f, fill=NAVY + (255,), anchor="mm")
+    img.save(os.path.join(OUT, name + ".png"))
+    print("wrote", name, W, "x", H)
 
 
 badge("btn_trigger", "TRIGGER", 150, CYAN)
 badge("btn_a", "A/X", 100, TEAL)
 badge("btn_b", "B/Y", 100, MAGENTA)
 badge("btn_stick", "STICK", 118, PURPLE)
+badge("btn_grip", "GRIP", 100, ORANGE)
 
 # ---------------------------------------------------------------- small parts (white-cored, tinted in Unity)
 n = Neon(46, 46)

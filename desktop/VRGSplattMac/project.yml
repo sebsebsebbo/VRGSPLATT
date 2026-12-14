@@ -8,7 +8,7 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: 1.1.0
+    MARKETING_VERSION: 1.2.0
     CURRENT_PROJECT_VERSION: 1
     SWIFT_VERSION: "5.0"
     MACOSX_DEPLOYMENT_TARGET: "13.0"
@@ -49,3 +49,9 @@ targets:
       configs:
         Release:
           SWIFT_OPTIMIZATION_LEVEL: -O
+          # strip the symbol table: unstripped, the binary carries the build Mac's source and build
+          # folder paths (user name included), and release zips are public
+          DEPLOYMENT_POSTPROCESSING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          STRIP_STYLE: all
+          COPY_PHASE_STRIP: YES

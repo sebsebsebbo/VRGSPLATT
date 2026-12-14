@@ -11,14 +11,32 @@ where a Mac physically can't (no CUDA).
 | 1.0-pre | 2026-12-01 | `windows-v1.0-pre` | ✔ ported (`desktop/VRGSplattMac/` in that commit) |
 | 1.0.0 | 2026-12-05 | (in the `windows-v1.1.0` commit) | ✔ Mac 1.1.0 (2026-12-10, commit `deba31a`): §1–3 arrive with the shared `web/`; checked |
 | **1.1.0** | **2026-12-09** | `windows-v1.1.0` | ✔ Mac 1.1.0 (2026-12-10, commit `deba31a`): `WifiLink.swift`, prompt() dialog, Local Network text; tested against a stand-in headset, not yet a real Quest |
-| **1.2.0** | **2026-12-13** | `windows-v1.2.0` | ☐ Mac side of 1.2.0 is already in (Mac commits up to `7038f0c`); rebuild for the shared `web/` fixes in `82021be` (STOP only from a real click, MONO home sub-header) and the LICENSING & CREDITS additions for what the Mac app bundles (SQLitePCLRaw, SQLite, Brush "bundled in the macOS app"), then set `MARKETING_VERSION` 1.2.0 |
+| **1.2.0** | **2026-12-13** | `windows-v1.2.0` | ✔ Mac 1.2.0 (2026-12-14): Mac side was already in (commits up to `7038f0c`); rebuilt with the shared `web/` fixes from `82021be` and the credits from `cb19594`, `MARKETING_VERSION` 1.2.0. Checked in the app: LICENSING & CREDITS lists SQLitePCLRaw, SQLite and Brush "bundled in the macOS app"; MONO home shows "VR HEADSET GAUSSIAN SPLATTING"; Enter/Space can't stop an MP4 export, a click on STOP does and leaves no file |
+| **1.2.1** | **2026-12-14** | `windows-v1.2.1` | ☐ not yet: see §5 below |
 
-**Current target: Windows 1.2.0 (2026-12-13).** The Windows version lives in `<Version>` /
+**Current target: Windows 1.2.1 (2026-12-14).** The Windows version lives in `<Version>` /
 `<InformationalVersion>` in `VRGSplattWindows/VRGSplattWindows.csproj`. When the Mac catches
 up, set `MARKETING_VERSION` in `VRGSplattMac/project.yml` to the same number, tick the row
 above and add the Mac commit (and a `macos-vX.Y.Z` tag). Each future Windows release adds a
 row here, a dated delta section and a `windows-vX.Y.Z` tag. Exactly what changed on Windows
 since the last Mac sync: `git diff windows-v1.0-pre windows-v1.1.0 -- desktop/VRGSplattWindows`.
+
+## Delta for Windows 1.2.1 (2026-12-14)
+
+### §5 CAPTURES FOLDER, version line, NeuroxCGI, SCAN training without the tool folder
+- **Shared `web/` (arrives on rebuild):** TRAINING has a CAPTURES FOLDER button (sends `{type:"chooseCaptures"}`)
+  and a "SAVING CAPTURES TO <path>" line filled from the `captures` field of the `training` message (click =
+  `revealCaptures`). **Port:** handle `chooseCaptures` with an `NSOpenPanel` (directories, can create), save it in
+  the Mac settings, use it as the captures folder before the existing defaults, then resend `training`.
+- **Version in LICENSING & CREDITS:** `credits.js` shows "VRGSPLATT · VERSION x · BUILD y" from
+  `window.VRGSPLATT_VERSION` / `window.VRGSPLATT_BUILT`. **Port:** inject both with a `WKUserScript` at document
+  start (`CFBundleShortVersionString`, and the app's build date). Windows also shows "VRGSPLATT 1.2.1" in the title bar.
+- **Copyright holder is now NeuroxCGI:** `credits.js` (arrives with `web/`), and on the Mac
+  `NSHumanReadableCopyright` in `Info.plist` and `licenses/vrgsplatt-components.txt`.
+- **Credits text:** COLMAP "installed separately", Brush "bundled in the desktop apps" (`credits.js`, README).
+- **Windows-only, for reference:** the release zip now has `tools\vrgsplatt.exe` + `tools\brush_app.exe`
+  (`package-release.ps1`), and SCAN runs the new `vrgsplatt scan-train <session> --out <dataset> --colmap … --brush …`,
+  the same steps as `Scripts/scan-train.sh`. The Mac can switch to it with the next bundled vrgsplatt (optional).
 
 ## Delta since the Mac's last sync (2026-12-01 → 2026-12-09)
 
@@ -217,7 +235,7 @@ Xcode macOS App target (macOS 13+, arm64; universal if an Intel Mac matters).
 `Resources/web` as a folder reference. App icon from `web/img/icon.png` (asset catalog).
 **App Sandbox off** (the app runs adb/colmap and its bundled vrgsplatt/brush, and reads arbitrary
 folders); hardened runtime on. Ad-hoc signing for local use; Developer ID + notarisation
-later for distribution. Copyright: "© 2026 Sebastian Gonzalez Agero. All rights reserved."
+later for distribution. Copyright: "© 2026 NeuroxCGI. All rights reserved."
 Version: the same number as the Windows release it matches (now 1.1.0, see the version log).
 
 ## Test checklist

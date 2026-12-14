@@ -40,10 +40,21 @@ sealed partial class MainForm : Form
     FormWindowState preFullState;
     bool fullscreen;
 
+    /// "1.2.1": the csproj <Version>, shown in the title bar and in LICENSING & CREDITS.
+    static readonly string AppVersion = Assembly.GetExecutingAssembly().GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "";
+    /// When this exe was built (its file time survives copying and unzipping).
+    static readonly string AppBuilt = BuildTime();
+    static readonly string AppTitle = $"VRGSPLATT {AppVersion}";
+
+    static string BuildTime()
+    {
+        try { return File.GetLastWriteTime(Environment.ProcessPath!).ToString("yyyy-MM-dd HH:mm"); } catch { return ""; }
+    }
+
     public MainForm(string? startPath)
     {
         this.startPath = startPath;
-        Text = "VRGSPLATT";
+        Text = AppTitle;
         BackColor = Color.FromArgb(7, 11, 30);
         ClientSize = new Size(1500, 900);
         MinimumSize = new Size(900, 560);
@@ -86,6 +97,9 @@ sealed partial class MainForm : Form
         core.AddWebResourceRequestedFilter(Origin + "*", CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += OnResource;
         core.WebMessageReceived += OnMessage;
+        // credits.js shows this under LICENSING & CREDITS
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(
+            $"window.VRGSPLATT_VERSION = {JsonSerializer.Serialize(AppVersion)}; window.VRGSPLATT_BUILT = {JsonSerializer.Serialize(AppBuilt)};");
         core.Navigate(Origin + "index.html");
     }
 
@@ -211,7 +225,7 @@ sealed partial class MainForm : Form
     {
         var m = JsonNode.Parse(e.WebMessageAsJson)!;
         var path = m["path"]?.GetValue<string>();
-        if (m["type"]?.GetValue<string>() is "trainingScan" or "jobCancel" or "pull" or "train4d" or "trainRig" or "trainScan" or "revealCaptures" or "wifiFind" or "wifiPull")
+        if (m["type"]?.GetValue<string>() is "trainingScan" or "jobCancel" or "pull" or "train4d" or "trainRig" or "trainScan" or "revealCaptures" or "wifiFind" or "wifiPull" or "chooseCaptures")
         { OnTrainingMessage(m); return; }
         switch (m["type"]?.GetValue<string>())
         {
@@ -334,7 +348,7 @@ sealed partial class MainForm : Form
             settings.Recent.Insert(0, new RecentSplat { Path = file, Count = s.Count, Format = s.Format, Opened = DateTime.Now });
             if (settings.Recent.Count > 12) settings.Recent.RemoveRange(12, settings.Recent.Count - 12);
             settings.Save(SettingsPath);
-            Text = $"VRGSPLATT  —  {name}";
+            Text = $"{AppTitle}  —  {name}";
             Post(new { type = "opened", path = file, name, nonce = DateTime.Now.Ticks, headset = Headset(file) });
         }));
         return true;
@@ -448,6 +462,7 @@ sealed partial class MainForm : Form
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
             list.Add(Path.Combine(d.FullName, "VRGSplatt", "datasets"));
         list.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PROJECTS", "PICO GSPLAT", "desktop", "VRGSplatt", "datasets"));
+        list.Add(DatasetsDir());   // where TRAINING puts SCANs (Documents\VRGSPLATT\datasets without the developer setup)
         foreach (var r in list)
             if (Directory.Exists(r) && seen.Add(Path.GetFullPath(r).TrimEnd('\\'))) yield return Path.GetFullPath(r).TrimEnd('\\');
     }
@@ -653,7 +668,7 @@ sealed partial class MainForm : Form
         openPath = ds;
         settings.LastOpened = ds;
         settings.Save(SettingsPath);
-        Text = $"VRGSPLATT  —  {Path.GetFileName(ds)}";
+        Text = $"{AppTitle}  —  {Path.GetFileName(ds)}";
         Post(new { type = "opened", path = ds, name = Path.GetFileName(ds), nonce = DateTime.Now.Ticks, headset = Headset(ds) });
         return true;
     }
@@ -731,6 +746,12 @@ sealed class Settings
 {
     public List<string> Roots { get; set; } = new();
     public string? LastOpened { get; set; }
+    /// Where Wi-Fi / USB copies from the headset go (TRAINING › CAPTURES FOLDER); null = default.
+    public string? CapturesFolder { get; set; }
+    /// desktop\VRGSplatt (training scripts), located once when this exe is not inside the project.
+    public string? ToolFolder { get; set; }
+    /// COLMAP for SCAN training (colmap.exe), located once when it is not in a usual place.
+    public string? ColmapPath { get; set; }
     public List<RecentSplat> Recent { get; set; } = new();
 
     public static Settings Load(string path)

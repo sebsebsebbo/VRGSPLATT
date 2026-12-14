@@ -91,18 +91,133 @@ sealed partial class MainForm
                      step = Math.Max(stageIx, 0) + 1, steps = plan.Count };
     }
 
-    /// VRGSplatt tool folder, desktop\VRGSplatt (run-4d.ps1): next to this app's project folder, found by walking up from the exe.
-    static string? ToolDir()
+    static bool IsToolDir(string? p) => !string.IsNullOrWhiteSpace(p) && File.Exists(Path.Combine(p, "run-4d.ps1"));
+
+    /// VRGSplatt tool folder, desktop\VRGSplatt (run-4d.ps1): the one located with the folder picker, else found
+    /// by walking up from the exe (an exe built inside the project).
+    string? ToolDir()
     {
+        if (IsToolDir(settings.ToolFolder)) return settings.ToolFolder;
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
         {
             var p = Path.Combine(d.FullName, "VRGSplatt");
             if (File.Exists(Path.Combine(p, "run-4d.ps1"))) return p;
             if (File.Exists(Path.Combine(d.FullName, "run-4d.ps1"))) return d.FullName;
         }
+        // the usual project locations (as the Mac app looks), so a copy of the app elsewhere still finds it
+        var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        foreach (var p in new[] { Path.Combine(docs, "PROJECTS", "PICO GSPLAT", "desktop", "VRGSplatt"), Path.Combine(docs, "VRGSPLATT", "desktop", "VRGSplatt") })
+            if (IsToolDir(p)) return p;
         return null;
     }
-    static string CapturesDir(string tools) => Path.GetFullPath(Path.Combine(tools, "..", "..", "captures"));
+    /// Where captures are kept: the folder picked with CAPTURES FOLDER, else <repo>\captures next to the tool
+    /// folder (developer setup), else Documents\VRGSPLATT\captures. Wi-Fi and the capture list need only this.
+    string CapturesDir()
+    {
+        if (!string.IsNullOrWhiteSpace(settings.CapturesFolder)) return settings.CapturesFolder!;
+        if (ToolDir() is { } tools) return Path.GetFullPath(Path.Combine(tools, "..", "..", "captures"));
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "VRGSPLATT", "captures");
+    }
+
+    /// Where trained datasets go: <tool folder>\datasets (developer setup), else Documents\VRGSPLATT\datasets.
+    /// It is one of the library's automatic folders (Roots), so trained splats show up there.
+    string DatasetsDir() => ToolDir() is { } t ? Path.Combine(t, "datasets")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "VRGSPLATT", "datasets");
+
+    // ---- tools bundled in the release zip (tools\ next to the exe), as the Mac app has them in Contents/Helpers:
+    //      vrgsplatt.exe (pipeline tool) and brush_app.exe (Brush). COLMAP is installed once by the user.
+    static string? Bundled(string exe) => File.Exists(Path.Combine(AppContext.BaseDirectory, "tools", exe)) ? Path.Combine(AppContext.BaseDirectory, "tools", exe) : null;
+    static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    static string? FirstFile(params string?[] paths) => paths.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p));
+    static string? OnPath(params string[] names) =>
+        (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator).Where(d => d.Length > 0)
+            .SelectMany(d => names.Select(n => Path.Combine(d, n))).FirstOrDefault(File.Exists);
+
+    static string? BrushExe() => Bundled("brush_app.exe")
+        ?? FirstFile(Environment.GetEnvironmentVariable("BRUSH_PATH"), Path.Combine(Home, "tools", "brush", "brush_app.exe"));
+
+    string? ColmapExe()
+    {
+        var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        return FirstFile(settings.ColmapPath, Environment.GetEnvironmentVariable("COLMAP_PATH"),
+                   Path.Combine(Home, "tools", "colmap", "bin", "colmap.exe"),
+                   Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "COLMAP", "bin", "colmap.exe"),
+                   Path.Combine(pf, "COLMAP", "bin", "colmap.exe"))
+            ?? OnPath("colmap.exe", "COLMAP.bat");
+    }
+
+    /// COLMAP, asking for it once when it is not installed in a usual place (the Windows counterpart of the Mac's
+    /// "brew install colmap"): it is ~0.8 GB with its own licences, so it is not bundled.
+    string? ColmapOrAsk()
+    {
+        if (ColmapExe() is { } c) return c;
+        var r = MessageBox.Show(this,
+            "SCAN training needs COLMAP, a free program (BSD licence) that you install once.\n\n" +
+            "1.  Download the Windows zip from  github.com/colmap/colmap/releases\n" +
+            "     (the CUDA one for an NVIDIA graphics card, otherwise the no-CUDA one).\n" +
+            "2.  Unzip it, for example to Documents\\COLMAP.\n" +
+            "3.  Click OK and pick COLMAP.bat (or bin\\colmap.exe) in that folder.\n\n" +
+            "VRGSPLATT remembers where it is.", "VRGSPLATT: COLMAP needed", MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
+        if (r != DialogResult.OK) return null;
+        using var dlg = new OpenFileDialog { Title = "Pick COLMAP.bat or colmap.exe", Filter = "COLMAP|COLMAP.bat;colmap.exe|All programs|*.exe;*.bat" };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return null;
+        var pick = dlg.FileName;
+        // COLMAP.bat only sets up paths and starts bin\colmap.exe; the exe runs the same and takes arguments reliably
+        if (Path.GetFileName(pick).Equals("COLMAP.bat", StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(Path.Combine(Path.GetDirectoryName(pick)!, "bin", "colmap.exe")))
+            pick = Path.Combine(Path.GetDirectoryName(pick)!, "bin", "colmap.exe");
+        settings.ColmapPath = pick;
+        settings.Save(SettingsPath);
+        return pick;
+    }
+
+    const string NoTools = "needs the VRGSplatt tool folder (desktop\\VRGSplatt, with run-4d.ps1). Wi-Fi copying works without it.";
+
+    /// The tool folder, asking for it once (folder picker) when this exe is not inside the project, e.g. a copy on the Desktop.
+    string? ToolDirOrAsk(string what)
+    {
+        if (ToolDir() is { } t) return t;
+        if (MessageBox.Show(this,
+                $"{what} runs on the VRGSPLATT developer setup: the project's desktop\\VRGSplatt folder (with run-4d.ps1), " +
+                "4DGaussians and an NVIDIA graphics card.\n\n" +
+                "This is not the tools folder next to the app (that one only has what SCAN training needs).\n\n" +
+                "Click OK to pick the desktop\\VRGSplatt folder.",
+                "VRGSPLATT: developer folder needed", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return null;
+        using var dlg = new FolderBrowserDialog
+        {
+            Description = "Pick the project's desktop\\VRGSplatt folder (the one with run-4d.ps1)",
+            UseDescriptionForTitle = true, ShowNewFolderButton = false,
+        };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return null;
+        var dir = dlg.SelectedPath;
+        foreach (var c in new[] { Path.Combine(dir, "VRGSplatt"), Path.Combine(dir, "desktop", "VRGSplatt") })   // picked desktop\ or the project
+            if (!IsToolDir(dir) && IsToolDir(c)) dir = c;
+        if (!IsToolDir(dir))
+        {
+            MessageBox.Show(this, $"There is no run-4d.ps1 in\n{dir}\n\nPick the project's desktop\\VRGSplatt folder.", "VRGSPLATT", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return null;
+        }
+        // keep captures where they are: the default would otherwise move to the project's captures folder
+        settings.CapturesFolder ??= CapturesDir();
+        settings.ToolFolder = dir;
+        settings.Save(SettingsPath);
+        SendTraining();
+        return dir;
+    }
+
+    void ChooseCapturesFolder()
+    {
+        using var dlg = new FolderBrowserDialog
+        {
+            Description = "Choose where VRGSPLATT keeps captures copied from the headset",
+            UseDescriptionForTitle = true, ShowNewFolderButton = true, InitialDirectory = CapturesDir(),
+        };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+        settings.CapturesFolder = dlg.SelectedPath;
+        settings.Save(SettingsPath);
+        Post(new { type = "error", message = "Captures will be saved to " + dlg.SelectedPath });
+        SendTraining();
+    }
     static string AdbPath()
     {
         var sdk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Android", "Sdk", "platform-tools", "adb.exe");
@@ -147,9 +262,8 @@ sealed partial class MainForm
     void SendTraining()
     {
         var tools = ToolDir();
-        if (tools == null) { Post(new { type = "training", error = "VRGSplatt tool folder (desktop\\VRGSplatt, with run-4d.ps1) not found next to this app.", sessions = Array.Empty<object>(), headsets = Array.Empty<object>() }); return; }
-        var caps = CapturesDir(tools);
-        var datasets = Path.Combine(tools, "datasets");
+        var caps = CapturesDir();
+        var datasets = DatasetsDir();
         var sessions = new List<object>();
         if (Directory.Exists(caps))
             foreach (var d in Directory.EnumerateDirectories(caps).OrderByDescending(x => x))
@@ -164,10 +278,11 @@ sealed partial class MainForm
                 int images = 0;
                 try { images = File.ReadLines(Path.Combine(d, "frames.jsonl")).Count(l => l.Length > 2); } catch { }
                 var ds4 = Path.Combine(datasets, name + "_4d");
+                var dsScan = Path.Combine(datasets, name);
                 bool trained = Directory.Exists(Path.Combine(ds4, "model", "point_cloud"));
                 bool exported = File.Exists(Path.Combine(ds4, "model", "viewer", "meta.json"));
-                bool scanTrained = mode != "4d" && Directory.Exists(Path.Combine(datasets, name)) &&
-                                   Directory.EnumerateFiles(Path.Combine(datasets, name), "*.ply", SearchOption.AllDirectories).Any(f => f.Contains("brush", StringComparison.OrdinalIgnoreCase) || f.Contains("export", StringComparison.OrdinalIgnoreCase));
+                bool scanTrained = mode != "4d" && Directory.Exists(dsScan) &&
+                                   Directory.EnumerateFiles(dsScan, "*.ply", SearchOption.AllDirectories).Any(f => f.Contains("brush", StringComparison.OrdinalIgnoreCase) || f.Contains("export", StringComparison.OrdinalIgnoreCase));
                 sessions.Add(new
                 {
                     name, path = d, device = dev, mode, images,
@@ -175,21 +290,23 @@ sealed partial class MainForm
                     clap = (s?["sync"]?["clap_unix_ns"]?.GetValue<long>() ?? 0) != 0,
                     trained = mode == "4d" ? trained : scanTrained,
                     // a trained SCAN is in the library too (its export\*.ply), so it gets VIEW like an exported 4D clip
-                    exported = mode == "4d" ? exported : ScanSplat(Path.Combine(datasets, name)) != null,
-                    dataset = mode == "4d" ? ds4 : Path.Combine(datasets, name),
+                    exported = mode == "4d" ? exported : ScanSplat(dsScan) != null,
+                    dataset = mode == "4d" ? ds4 : dsScan,
                 });
             }
         var hs = Headsets().Select(h => new { h.serial, h.model }).ToArray();
-        Post(new { type = "training", sessions, headsets = hs, captures = caps, busy = Busy, jobName });
+        Post(new { type = "training", sessions, headsets = hs, captures = caps, tools = tools != null, busy = Busy, jobName });
     }
 
-    /// Runs one VRGSplatt job. args = PowerShell script + its arguments, or "dotnet" commands for pull.
-    void StartJob(string name, string? dataset, string file, IEnumerable<string> args, bool exportAfter, List<Stage>? stages = null)
+    /// Runs one job: the bundled vrgsplatt.exe, or (developer setup) a PowerShell script + its arguments.
+    void StartJob(string name, string? dataset, string file, IEnumerable<string> args, bool exportAfter, List<Stage>? stages = null,
+                  IDictionary<string, string>? env = null)
     {
         if (Busy) { Post(new { type = "error", message = "A job is already running." }); return; }
-        var tools = ToolDir();
-        if (tools == null) { Post(new { type = "error", message = "VRGSplatt tool folder (desktop\\VRGSplatt) not found." }); return; }
-        var psi = new ProcessStartInfo(file) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = tools };
+        var psi = new ProcessStartInfo(file) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                                               WorkingDirectory = ToolDir() ?? AppContext.BaseDirectory };
+        psi.Environment["VRGSPLATT_CAPTURES"] = CapturesDir();   // run-4d.ps1 / run-pipeline.ps1 read captures from here
+        if (env != null) foreach (var kv in env) psi.Environment[kv.Key] = kv.Value;
         foreach (var a in args) psi.ArgumentList.Add(a);
         psi.Environment["PYTHONUTF8"] = "1";
         psi.Environment["NO_COLOR"] = "1";
@@ -272,11 +389,21 @@ sealed partial class MainForm
 
     void OnTrainingMessage(JsonNode m)
     {
-        var tools = ToolDir();
+        var type = m["type"]!.GetValue<string>();
+        // jobs that run the VRGSplatt scripts: find the tool folder, or ask for it once
+        var vrg = Bundled("vrgsplatt.exe");
+        var tools = type switch
+        {
+            // PULL and SCAN run the bundled vrgsplatt.exe when the app has it; 4D / RIG always need the developer setup
+            "pull" or "trainScan" when vrg == null => ToolDirOrAsk(type == "pull" ? "PULL FROM HEADSETS" : "SCAN training"),
+            "train4d" or "trainRig" => ToolDirOrAsk("4D / RIG training (NVIDIA GPU + 4DGaussians)"),
+            _ => ToolDir(),
+        };
         string Script(string s) => Path.Combine(tools!, s);
-        switch (m["type"]!.GetValue<string>())
+        switch (type)
         {
             case "trainingScan": SendTraining(); break;
+            case "chooseCaptures": ChooseCapturesFolder(); break;
             case "jobCancel": try { job?.Kill(true); } catch { } try { wifiCts?.Cancel(); } catch { } break;
             case "wifiFind": WifiFind(m["address"]?.GetValue<string>()); break;
             case "wifiPull":
@@ -284,15 +411,17 @@ sealed partial class MainForm
                 break;
             case "pull":
             {
-                if (tools == null) break;
+                if (vrg == null && tools == null) break;
                 var hs = Headsets();
                 if (hs.Length == 0) { Post(new { type = "error", message = "No headset found. Plug it in, wake it and allow USB debugging." }); break; }
+                static string Q(string s) => "'" + s.Replace("'", "''") + "'";   // PowerShell single-quoted string
                 // one shell line: pull from every connected headset (PICO needs --device when the Quest is also plugged in)
-                var cmds = hs.Select(h => h.model == "QUEST"
-                    ? $"dotnet run -c Release -- pull --out '{CapturesDir(tools)}' --quest --device {h.serial}"
-                    : $"dotnet run -c Release -- pull --out '{CapturesDir(tools)}' --device {h.serial}");
+                var tool = vrg != null ? $"& {Q(vrg)}" : "dotnet run -c Release --";
+                var cmds = hs.Select(h => $"{tool} pull --out {Q(CapturesDir())}{(h.model == "QUEST" ? " --quest" : "")} --device {h.serial}");
+                var adb = AdbPath();
                 StartJob("Pull from " + string.Join(" + ", hs.Select(h => h.model)), null, Pwsh(),
-                    new[] { "-NoProfile", "-Command", string.Join("; ", cmds) }, false, Plan(("pull", 3 * hs.Length)));
+                    new[] { "-NoProfile", "-Command", string.Join("; ", cmds) }, false, Plan(("pull", 3 * hs.Length)),
+                    File.Exists(adb) ? new Dictionary<string, string> { ["ADB_PATH"] = adb } : null);
                 break;
             }
             case "train4d":
@@ -318,6 +447,19 @@ sealed partial class MainForm
                 StartJob($"RIG {ss[1]} + {ss[3]}", ds, Pwsh(), args, true, Job4DPlan(ds, depth, rig: true));
                 break;
             }
+            case "trainScan" when vrg != null:
+            {
+                // release app: prepare -> COLMAP -> Brush with the bundled tools (vrgsplatt scan-train)
+                if (Busy) { Post(new { type = "error", message = "A job is already running." }); break; }
+                var s = m["session"]!.GetValue<string>();
+                var brush = BrushExe();
+                if (brush == null) { Post(new { type = "error", message = "SCAN training: Brush (tools\\brush_app.exe) is missing from this copy of VRGSPLATT. Unzip the whole download again." }); break; }
+                if (ColmapOrAsk() is not { } colmap) { Post(new { type = "error", message = "SCAN training needs COLMAP: see github.com/colmap/colmap/releases" }); break; }
+                var ds = Path.Combine(DatasetsDir(), s);
+                StartJob($"SCAN {s}", null, vrg, new[] { "scan-train", Path.Combine(CapturesDir(), s), "--out", ds, "--colmap", colmap, "--brush", brush }, false,
+                    Plan(("prep", 3), ("build", 8), ("train", 30)));
+                break;
+            }
             case "trainScan":
             {
                 if (tools == null) break;
@@ -327,7 +469,7 @@ sealed partial class MainForm
                     Plan(("prep", 3), ("build", 8), ("train", 30)));
                 break;
             }
-            case "revealCaptures": if (tools != null) Process.Start("explorer.exe", $"\"{CapturesDir(tools)}\""); break;
+            case "revealCaptures": Directory.CreateDirectory(CapturesDir()); Process.Start("explorer.exe", $"\"{CapturesDir()}\""); break;
         }
     }
 }

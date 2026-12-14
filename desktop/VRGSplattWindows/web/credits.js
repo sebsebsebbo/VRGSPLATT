@@ -4,8 +4,8 @@
 (() => {
   const OSS = [
     ['Capture → splat pipeline', [
-      ['COLMAP', 'github.com/colmap/colmap', 'BSD-3-Clause', 'Camera poses + sparse points (structure from motion)'],
-      ['Brush', 'github.com/ArthurBrussee/brush', 'Apache-2.0', '3D Gaussian splat training · bundled in the macOS app'],
+      ['COLMAP', 'github.com/colmap/colmap', 'BSD-3-Clause', 'Camera poses + sparse points (structure from motion) · installed separately'],
+      ['Brush', 'github.com/ArthurBrussee/brush', 'Apache-2.0', '3D Gaussian splat training · bundled in the desktop apps'],
       ['4DGaussians', 'github.com/hustvl/4DGaussians', 'see repository', '4D (moving) splat training'],
       ['3D Gaussian Splatting', 'github.com/graphdeco-inria/gaussian-splatting', 'Inria, non-commercial', 'diff-gaussian-rasterization + simple-knn, used by 4DGaussians'],
       ['Depth Anything V2', 'github.com/DepthAnything/Depth-Anything-V2', 'Apache-2.0 code · CC BY-NC 4.0 Large weights', 'AI depth priors for older clips'],
@@ -37,9 +37,9 @@
   el.innerHTML = `
   <div class="cr-box" role="dialog" aria-modal="true" aria-label="Licensing and credits">
     <div class="cr-h">LICENSING &amp; CREDITS</div>
-    <div class="cr-sub">VRGSPLATT</div>
+    <div class="cr-sub">VRGSPLATT${window.VRGSPLATT_VERSION ? ` · VERSION ${esc(window.VRGSPLATT_VERSION)}` : ''}${window.VRGSPLATT_BUILT ? ` · BUILD ${esc(window.VRGSPLATT_BUILT)}` : ''}</div>
     <div class="cr-who">
-      <div><span>CREATED BY</span><b>Sebastian Gonzalez Agero</b></div>
+      <div><span>CREATED BY</span><b>NeuroxCGI</b></div>
       <div><span>BUILT WITH</span><b>Claude</b> <i>(Anthropic) · AI pair programmer, via Claude Code</i></div>
     </div>
     <div class="cr-scroll">
@@ -53,7 +53,7 @@
       <div class="cr-note">Each project above keeps its own licence and copyright; see its repository for the full text.
         Parts marked non-commercial (Inria rasterizer, Depth Anything V2 Large weights) are for research use only.</div>
     </div>
-    <div class="cr-foot"><span>© 2026 Sebastian Gonzalez Agero. All rights reserved.</span><button type="button" id="crclose">CLOSE</button></div>
+    <div class="cr-foot"><span>© 2026 NeuroxCGI. All rights reserved.</span><button type="button" id="crclose">CLOSE</button></div>
   </div>`;
   document.body.appendChild(el);
 
