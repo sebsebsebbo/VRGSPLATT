@@ -16,7 +16,9 @@ xcodebuild -project VRGSplattMac.xcodeproj -scheme VRGSplattMac -configuration R
 
 The project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen). After
 adding or removing source files run `xcodegen generate` here (the generated project is committed).
-Signing is ad-hoc for local use; set a team + Developer ID and notarise for distribution.
+Signing is ad-hoc for local use. Releases are signed with a Developer ID and notarised: set the team and
+"Developer ID Application" in Xcode, then Product › Archive › Distribute App › Direct Distribution. Don't commit
+that signing change (it holds the Team ID), and don't run `xcodegen generate` in between, as it resets signing.
 
 ## How it maps to the Windows app
 

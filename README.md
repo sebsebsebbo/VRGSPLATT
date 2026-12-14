@@ -22,7 +22,7 @@ alt="VRGSPLATT capture on MetaQuest 3" width="240" height="180" border="10" /></
 | Folder | What it is |
 |---|---|
 | `desktop/VRGSplattWindows/` | **VRGSPLATT for Windows** (1.2.0): viewer, library, training front-end, MP4 export, VR |
-| `desktop/VRGSplattMac/` | **VRGSPLATT for macOS** (1.1.0): the same app for Mac (Swift + WebKit), see its [README](desktop/VRGSplattMac/README.md) |
+| `desktop/VRGSplattMac/` | **VRGSPLATT for macOS** (1.2.0): the same app for Mac (Swift + WebKit), see its [README](desktop/VRGSplattMac/README.md) |
 | `desktop/ui-art/` | Generates the neon menu art used by the headset apps |
 | `third_party/4dgaussians/` | The changes VRGSPLATT makes to [4DGaussians](https://github.com/hustvl/4DGaussians) for 4D training, see its [README](third_party/4dgaussians/README.md) |
 | `PRIVACY.md` | Privacy policy of the headset apps |
@@ -86,7 +86,8 @@ Captures stay on the headset until you copy them; nothing is uploaded. See [PRIV
 - **Training only:** an NVIDIA graphics card with CUDA, [COLMAP](https://github.com/colmap/colmap/releases),
   [Brush](https://github.com/ArthurBrussee/brush/releases) (v0.3.0), a 4DGaussians setup as described in
   [third_party/4dgaussians](third_party/4dgaussians/README.md), and the VRGSPLATT capture-processing tool.
-  Without these the app still works as a viewer and video exporter.
+  None of these are bundled with the Windows app: download COLMAP and Brush from their release pages (the
+  CUDA builds). Without them the app still works as a viewer and video exporter.
 
 ### Build
 ```powershell
@@ -94,6 +95,48 @@ cd desktop\VRGSplattWindows
 dotnet publish -c Release
 ```
 The app is written to `desktop\VRGSplattWindows\bin\Release\net8.0-windows\win-x64\publish\VRGSplatt Windows.exe`.
+
+---
+
+## VRGSPLATT for macOS (1.2.0)
+
+The same app for Mac, with the same screens and keys (⌘ where Windows uses Ctrl). Download it from the
+[macOS 1.2.0 release](https://github.com/sebsebsebbo/VRGSPLATT/releases/tag/macos-v1.2.0): it is signed and
+notarised by Apple, so it opens like any other downloaded app.
+
+**Same as on Windows**
+- LIBRARY, VIEWER and CAMERA PATH VIDEO. MP4s are encoded by macOS itself (AVFoundation H.264), so no ffmpeg is
+  needed.
+- PULL FROM HEADSETS (USB) and WI-FI.
+- SCAN training, MONO, and LICENSING & CREDITS.
+
+**Not on the Mac:** 4D and RIG training, EXPORT frames, and VR. They need an NVIDIA graphics card (CUDA) or
+SteamVR. Train on a Windows PC, then copy the models' `viewer/` folders to the Mac and add them with ADD FOLDER.
+
+**SCAN training on a Mac**
+- The capture-processing tool and Brush are **bundled inside the app**.
+- **COLMAP is not bundled.** Install it once with [Homebrew](https://brew.sh): `brew install colmap`.
+- It runs on the processor, because COLMAP has no GPU support on a Mac, so it is slower than on a PC with an
+  NVIDIA card. The app shows its own estimate. For example, it estimates about 2 hours for a 470-frame capture on
+  an M3 Pro, about two-thirds of that in Brush. Shorter captures are much quicker: COLMAP's photo matching grows
+  with the square of the number of photos.
+- The Mac stays awake while training (closing the lid still puts it to sleep). Quitting the app stops training.
+
+### Requirements
+- A Mac with Apple Silicon (M1 or later) and macOS 13 or later
+- **WI-FI:** allow **Local Network** access when the app asks the first time
+  (System Settings › Privacy & Security › Local Network)
+- **SCAN training:** COLMAP from Homebrew, `brew install colmap`
+- **PULL over USB:** adb from Homebrew, `brew install --cask android-platform-tools`
+
+### Build
+```bash
+cd desktop/VRGSplattMac
+xcodebuild -project VRGSplattMac.xcodeproj -scheme VRGSplattMac -configuration Release build
+```
+Or open `VRGSplattMac.xcodeproj` in Xcode. A copy built from this repository doesn't include the
+capture-processing tool, which isn't published, so SCAN training and PULL only work in the release download.
+Brush is added to a build as described in the [macOS README](desktop/VRGSplattMac/README.md#bundled-tools).
 
 ---
 
