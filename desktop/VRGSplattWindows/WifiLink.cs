@@ -108,10 +108,9 @@ sealed partial class MainForm
     async void WifiPull(string host, int port, string code, string name)
     {
         if (Busy) { Post(new { type = "error", message = "A job is already running." }); return; }
-        var tools = ToolDir();
-        if (tools == null) { Post(new { type = "error", message = "VRGSplatt tool folder (desktop\\VRGSplatt) not found." }); return; }
-        var caps = CapturesDir(tools);
-        Directory.CreateDirectory(caps);
+        var caps = CapturesDir();
+        try { Directory.CreateDirectory(caps); }
+        catch (Exception e) { Post(new { type = "error", message = $"Can't use the captures folder {caps}: {e.Message}. Pick another with CAPTURES FOLDER." }); return; }
         var cts = wifiCts = new CancellationTokenSource();
         var jobTitle = $"Wi-Fi from {name}";
         var started = DateTime.Now;

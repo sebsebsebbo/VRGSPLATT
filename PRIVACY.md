@@ -1,8 +1,8 @@
 # VRGSPLATT Privacy Policy
 
-*Last updated: 25 November 2026*
+*Last updated: 14 December 2026*
 
-VRGSPLATT ("the app") is a capture tool for PICO and Meta Quest headsets made by Sebastian Gonzalez Agero.
+VRGSPLATT ("the app") is a capture tool for PICO and Meta Quest headsets made by NeuroxCGI.
 It records images from the headset's passthrough cameras so you can turn a room or a moving scene
 into a 3D (Gaussian splat) model on your own computer. This policy explains what the app does with data.
 

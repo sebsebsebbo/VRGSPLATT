@@ -194,6 +194,8 @@ body.dragover #drop { display: grid; }
 #training .trow { display: flex; gap: 10px; align-items: center; }
 #thead { flex: 1; font-size: 11px; letter-spacing: .14em; color: var(--dim); }
 #thead b { color: var(--teal); } #thead b.off { color: var(--dim); }
+#tcapsline { cursor: pointer; font-size: 11px; letter-spacing: .08em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tcapsline b { color: var(--teal); font-weight: 600; letter-spacing: .14em; }
 .tick { display: flex; gap: 7px; align-items: center; font-size: 11px; letter-spacing: .14em; color: var(--ink); cursor: pointer; }
 .tick input { accent-color: var(--magenta); width: 16px; height: 16px; }
 #tlist { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 8px 2px 2px; }
@@ -343,9 +345,11 @@ body.mono #panel .msub { display: block; }
           <label class="tick" title="Depth-supervised training (headset depth sensor, or AI depth for older clips)"><input type="checkbox" id="tdepth" checked>USE DEPTH</label>
           <button class="btn teal" id="tpull" title="Copy new captures from every headset connected by USB (developer mode) into the captures folder">PULL FROM HEADSETS</button>
           <button class="btn teal" id="twifi" title="Copy new captures over Wi-Fi: in the headset, press GRIP on the VRGSPLATT home screen (SEND TO COMPUTER)">WI-FI</button>
+          <button class="btn purple" id="tcaps" title="Choose the folder where captures copied from the headset are saved">CAPTURES FOLDER</button>
           <button class="btn icon teal" id="trefresh" title="Refresh"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7L20 8"/><path d="M20 3v5h-5"/></svg></button>
           <button class="btn magenta" id="trig" disabled title="Tick two 4D clips (one per headset, recorded together) to train them as one rig">TRAIN RIG</button>
         </div>
+        <div id="tcapsline" title="Captures copied from the headset are saved here (click to open the folder). Change it with CAPTURES FOLDER."></div>
         <div id="tlist"></div>
         <div id="tjob">
           <div class="tjh"><b id="tjname">NO JOB RUNNING</b><span id="tjstat"></span><button class="btn purple" id="tjshow" title="Show or hide the full output of the scripts">SHOW LOG</button><button class="btn teal" id="tjcopy" title="Copy the whole log to the clipboard">COPY LOG</button><button class="btn orange" id="tjcancel" hidden>CANCEL</button></div>
